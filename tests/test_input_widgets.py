@@ -191,9 +191,30 @@ def test_combo_popup_follows_theme(combo):
     theme = Arrera_Theme()
     theme.setTheme("default")
     theme.setThemeMode(Arrera_Theme.ThemeMode.Dark)
-    assert "background-color: #ff1e1e1e;" in combo.view().styleSheet()
     assert "background-color: #ff6d5efc;" in combo.view().styleSheet()
     assert combo._currentCol == QColor("#12161F")
+    combo.showPopup()
+    image = combo.view().window().grab().toImage()
+    assert image.pixelColor(image.width() // 2, 3) == QColor("#1E1E1E")
+
+
+def test_combo_popup_has_no_square_corners(combo):
+    combo.showPopup()
+    image = combo.view().window().grab().toImage()
+    right, bottom = image.width() - 1, image.height() - 1
+    for x, y in ((0, 0), (right, 0), (0, bottom), (right, bottom)):
+        assert image.pixelColor(x, y).alpha() == 0
+
+
+def test_combo_popup_separator_is_not_selectable(combo):
+    combo.insertSeparator(1)
+    combo.showPopup()
+    view = combo.view()
+    heights = [view.visualRect(combo.model().index(row, 0)).height() for row in range(4)]
+    assert heights[1] == 9 and min(heights[0], heights[2]) >= 28
+    QTest.keyClick(view, Key.Key_Down)
+    QTest.keyClick(view, Key.Key_Return)
+    assert combo.currentText() == "deux"
 
 
 def test_combo_radius_and_sizes():

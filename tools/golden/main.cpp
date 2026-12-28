@@ -337,6 +337,16 @@ void comboBoxes()
     w = make();
     w->setCurrentIndex(1);
     render("combobox_popup", w, {}, [w] { w->showPopup(); }, [w] { return w->view()->window(); });
+    w = make();
+    w->insertSeparator(1);
+    w->setItemIcon(0, sampleIcon());
+    render("combobox_popup_separator", w, {}, [w] { w->showPopup(); }, [w] { return w->view()->window(); });
+    w = new AComboBox;
+    for (int i = 0; i < 40; ++i) {
+        w->addItem(QStringLiteral("Élément %1").arg(i));
+    }
+    w->setCurrentIndex(20);
+    render("combobox_popup_long", w, {}, [w] { w->showPopup(); }, [w] { return w->view()->window(); });
 }
 
 void searchBars()

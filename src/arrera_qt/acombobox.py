@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import sys
+
 from PySide6.QtCore import QEvent, QPointF, QRect, QRectF, QSize, Qt, QVariantAnimation
 from PySide6.QtGui import QColor, QFontMetrics, QIcon, QPainter, QPainterPath, QPalette, QPen
-from PySide6.QtWidgets import QComboBox
+from PySide6.QtWidgets import QComboBox, QStyledItemDelegate, QWidget
 
 from arrera_qt._qt import KEYBOARD_FOCUS_REASONS, AProperty, blend_colors, with_alpha
 from arrera_qt.arrera_theme import Arrera_Theme
@@ -12,6 +14,29 @@ from arrera_qt.arrera_theme import Arrera_Theme
 
 def _argb(color: QColor) -> str:
     return color.name(QColor.NameFormat.HexArgb)
+
+
+def _is_separator(index) -> bool:
+    """Marque posée par QComboBox.insertSeparator()."""
+    return index.data(Qt.ItemDataRole.AccessibleDescriptionRole) == "separator"
+
+
+class _PopupItemDelegate(QStyledItemDelegate):
+    """Applique les règles « ::item » de la feuille de style, ignorées par le délégué par défaut
+    de QComboBox, et dessine les séparateurs, que QStyledItemDelegate ne connaît pas."""
+
+    def sizeHint(self, option, index) -> QSize:
+        if _is_separator(index):
+            return QSize(1, 9)
+        return super().sizeHint(option, index)
+
+    def paint(self, painter, option, index) -> None:
+        if _is_separator(index):
+            rect = option.rect
+            line = QRect(rect.left() + 6, rect.center().y(), rect.width() - 12, 1)
+            painter.fillRect(line, Arrera_Theme.currentTokens().outline)
+            return
+        super().paint(painter, option, index)
 
 
 class AComboBox(QComboBox):
@@ -35,6 +60,7 @@ class AComboBox(QComboBox):
         self._anim.setDuration(Arrera_Theme.currentTokens().animationDuration)
         self._anim.valueChanged.connect(self._onAnimationValue)
 
+        self._setupPopup()
         self._updateThemeColors()
         self._currentCol = self._targetBackgroundColor()
 
@@ -75,6 +101,68 @@ class AComboBox(QComboBox):
 
         self._updatePopupStyle()
 
+    def _setupPopup(self) -> None:
+        self.setItemDelegate(_PopupItemDelegate(self))
+
+        # Qt peint un panneau rectangulaire opaque derrière la liste : la fenêtre devient
+        # transparente et eventFilter() y dessine un fond arrondi à la place.
+        popup = self.view().window()
+        popup.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        if sys.platform == "win32":
+            # La transparence exige une fenêtre sans cadre, et l'ombre est rectangulaire.
+            popup.setWindowFlags(
+                popup.windowFlags()
+                | Qt.WindowType.FramelessWindowHint
+                | Qt.WindowType.NoDropShadowWindowHint
+            )
+        popup.installEventFilter(self)
+        # Les flèches de défilement des listes plus hautes que l'écran
+        for child in popup.findChildren(QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly):
+            if child is not self.view():
+                child.installEventFilter(self)
+
+    def eventFilter(self, watched, event) -> bool:
+        if event.type() == QEvent.Type.Paint:
+            view = self.view()
+            popup = view.window()
+            if watched is popup:
+                self._paintPopupBackground(popup)
+                return True
+            if watched is not view and watched.parent() is popup:
+                self._paintPopupScroller(watched)
+                return True
+        return super().eventFilter(watched, event)
+
+    def _paintPopupBackground(self, popup: QWidget) -> None:
+        tokens = Arrera_Theme.currentTokens()
+        with QPainter(popup) as painter:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(QPen(tokens.outline, 1.0))
+            painter.setBrush(tokens.surfaceElevated)
+            rect = QRectF(popup.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+            painter.drawRoundedRect(rect, tokens.radiusMedium, tokens.radiusMedium)
+
+    def _paintPopupScroller(self, scroller: QWidget) -> None:
+        cx = scroller.width() / 2.0
+        cy = scroller.height() / 2.0
+        dy = -1.5 if scroller.y() < self.view().y() else 1.5
+        with QPainter(scroller) as painter:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(
+                QPen(
+                    with_alpha(self.palette().color(QPalette.ColorRole.WindowText), 180),
+                    1.6,
+                    Qt.PenStyle.SolidLine,
+                    Qt.PenCapStyle.RoundCap,
+                    Qt.PenJoinStyle.RoundJoin,
+                )
+            )
+            chevron = QPainterPath()
+            chevron.moveTo(QPointF(cx - 4.0, cy - dy))
+            chevron.lineTo(QPointF(cx, cy + dy))
+            chevron.lineTo(QPointF(cx + 4.0, cy - dy))
+            painter.drawPath(chevron)
+
     def _updatePopupStyle(self) -> None:
         view = self.view()
         if view is None:
@@ -90,11 +178,10 @@ class AComboBox(QComboBox):
         view.setPalette(palette)
         view.setStyleSheet(
             "QAbstractItemView {"
-            f"  background-color: {_argb(tokens.surfaceElevated)};"
+            "  background-color: transparent;"
             f"  color: {_argb(text_col)};"
-            f"  border: 1px solid {_argb(tokens.outline)};"
-            f"  border-radius: {tokens.radiusMedium}px;"
-            "  padding: 4px;"
+            "  border: none;"
+            "  padding: 5px;"
             "  outline: 0;"
             "}"
             "QAbstractItemView::item {"

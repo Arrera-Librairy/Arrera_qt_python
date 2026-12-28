@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from enum import IntEnum
 
 import shiboken6
@@ -565,6 +566,14 @@ class ATabWidget(QTabWidget):
         palette = self.palette()
 
         menu = QMenu(self)
+        # Sans transparence, des coins carrés dépassent derrière l'arrondi.
+        menu.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        if sys.platform == "win32":
+            menu.setWindowFlags(
+                menu.windowFlags()
+                | Qt.WindowType.FramelessWindowHint
+                | Qt.WindowType.NoDropShadowWindowHint
+            )
         menu.setStyleSheet(
             "QMenu {"
             f"  background-color: {_argb(tokens.surfaceElevated)};"

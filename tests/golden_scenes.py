@@ -309,6 +309,14 @@ def combo_boxes() -> Iterator[Scene]:
     w = make()
     w.setCurrentIndex(1)
     yield "combobox_popup", w, None, lambda w=w: open_popup(w)
+    w = make()
+    w.insertSeparator(1)
+    w.setItemIcon(0, sample_icon())
+    yield "combobox_popup_separator", w, None, lambda w=w: open_popup(w)
+    w = AComboBox()
+    w.addItems([f"Élément {i}" for i in range(40)])
+    w.setCurrentIndex(20)
+    yield "combobox_popup_long", w, None, lambda w=w: open_popup(w)
 
 
 def search_bars() -> Iterator[Scene]:

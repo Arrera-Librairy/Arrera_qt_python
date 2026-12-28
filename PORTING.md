@@ -54,6 +54,11 @@ cette liste quand le sous-module pointera sur une version qui les contient.
    ses propres rôles de palette ; `ASpinBox` n'a plus de feuille de style sur son champ interne.
 2. `ASlider` n'émet plus `sliderMoved` qu'une fois par changement, et plus du tout si la valeur ne
    change pas.
+3. Le menu d'`AComboBox` et celui du bouton ▾ d'`ATabWidget` n'ont plus de coins carrés derrière
+   l'arrondi. Dans `AComboBox`, l'élément choisi a aussi ses coins arrondis et ses marges.
+
+Les images `combobox_popup*` et `tabs_menu_{light,dark}` viennent donc du C++ corrigé : ajouter
+`-DARRERA_QT_CPP_DIR=<dépôt C++>` à la première commande ci-dessous pour les régénérer.
 
 ## Images de référence
 
