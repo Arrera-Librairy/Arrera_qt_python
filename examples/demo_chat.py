@@ -1,4 +1,4 @@
-"""Fenêtre de chat factice pour essayer les premiers widgets portés.
+"""Fenêtre de chat factice, construite avec AChatView et AChatInput.
 
 Lancement : python examples/demo_chat.py
 Aucun réseau ni réglage enregistré : les réponses sont simulées par un QTimer.
@@ -6,7 +6,7 @@ Aucun réseau ni réglage enregistré : les réponses sont simulées par un QTim
 
 import sys
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QTimer
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import (
     QApplication,
@@ -17,9 +17,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from arrera_qt import AFrame, ALabel, ALineEdit, APushButton, Arrera_Theme, AScrollArea
+from arrera_qt import AChatBubble, AChatInput, AChatView, ALabel, APushButton, Arrera_Theme
 
-BUBBLE_TEXT_WIDTH = 420
+Sender = AChatBubble.Sender
+
 THINKING_DELAY_MS = 500
 WORD_INTERVAL_MS = 35
 
@@ -34,48 +35,13 @@ REPLIES = (
 )
 
 
-class Bubble(QWidget):
-    """Un message : à droite pour l'utilisateur, à gauche pour la réponse."""
-
-    def __init__(self, author: str, text: str, from_user: bool, parent: QWidget | None = None):
-        super().__init__(parent)
-        self._card = AFrame()
-        self._card.setCardStyle(AFrame.CardStyle.Filled if from_user else AFrame.CardStyle.Elevated)
-        self._label = ALabel()
-        self._label.setWordWrap(True)
-        self._label.setTextFormat(Qt.TextFormat.PlainText)
-        self._label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-
-        card_layout = QVBoxLayout(self._card)
-        card_layout.setContentsMargins(14, 10, 14, 12)
-        card_layout.setSpacing(4)
-        card_layout.addWidget(ALabel(author, ALabel.Typography.Caption))
-        card_layout.addWidget(self._label)
-
-        row = QHBoxLayout(self)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.addWidget(self._card)
-        row.insertStretch(0 if from_user else 1)
-        self.setText(text)
-
-    def text(self) -> str:
-        return self._label.text()
-
-    def setText(self, text: str) -> None:
-        metrics = self._label.fontMetrics()
-        longest = max(metrics.horizontalAdvance(line) for line in text.split("\n"))
-        self._label.setFixedWidth(min(BUBBLE_TEXT_WIDTH, longest + 4))
-        self._label.setText(text)
-
-
 class ChatWindow(QWidget):
     def __init__(self, theme: Arrera_Theme):
         super().__init__()
         self._theme = theme
         self._reply_index = 0
         self._pending_words: list[str] = []
-        self._reply_bubble: Bubble | None = None
-        self._follow = True
+        self._reply_bubble: AChatBubble | None = None
 
         self.setWindowTitle("Arrera Qt — démo de chat")
         self.resize(720, 760)
@@ -87,10 +53,15 @@ class ChatWindow(QWidget):
         layout.setContentsMargins(20, 16, 20, 20)
         layout.setSpacing(14)
         layout.addLayout(self._create_header())
-        layout.addWidget(self._create_conversation(), 1)
-        layout.addLayout(self._create_input())
+        self._view = AChatView()
+        layout.addWidget(self._view, 1)
+        self._input = AChatInput()
+        self._input.setPlaceholderText("Votre message")
+        self._input.sendRequested.connect(self.send)
+        self._input.stopRequested.connect(self._end_reply)
+        layout.addWidget(self._input)
 
-        self.add_message("Écris un message, puis appuie sur Entrée.", from_user=False)
+        self.add_message("Écris un message, puis appuie sur Entrée.", Sender.Assistant)
         self._input.setFocus()
 
     # --- Construction ---
@@ -147,35 +118,6 @@ class ChatWindow(QWidget):
         header.addLayout(mode_row)
         return header
 
-    def _create_conversation(self) -> AScrollArea:
-        content = QWidget()
-        self._messages = QVBoxLayout(content)
-        self._messages.setContentsMargins(0, 0, 12, 0)
-        self._messages.setSpacing(10)
-        self._messages.addStretch()
-
-        self._scroll = AScrollArea()
-        self._scroll.setWidget(content)
-        content.setAutoFillBackground(False)
-        bar = self._scroll.verticalScrollBar()
-        bar.valueChanged.connect(self._update_follow)
-        bar.rangeChanged.connect(self._scroll_to_end)
-        return self._scroll
-
-    def _create_input(self) -> QHBoxLayout:
-        self._input = ALineEdit("Votre message")
-        self._input.setClearButtonEnabled(True)
-        self._input.returnPressed.connect(self.send)
-        self._input.textEdited.connect(self._clear_error)
-        self._send_button = APushButton("Envoyer")
-        self._send_button.clicked.connect(self.send)
-
-        row = QHBoxLayout()
-        row.setSpacing(10)
-        row.addWidget(self._input, 1)
-        row.addWidget(self._send_button)
-        return row
-
     # --- Thème ---
 
     def _change_theme(self, action: QAction) -> None:
@@ -185,70 +127,42 @@ class ChatWindow(QWidget):
     def _show_theme_name(self) -> None:
         self._theme_button.setText(f"Thème : {self._theme.currentTheme()}")
 
-    # --- Défilement : suit le dernier message, sauf si l'utilisateur est remonté ---
-
-    def _update_follow(self, value: int) -> None:
-        self._follow = value >= self._scroll.verticalScrollBar().maximum() - 4
-
-    def _scroll_to_end(self, _minimum: int, maximum: int) -> None:
-        if self._follow:
-            self._scroll.verticalScrollBar().setValue(maximum)
-
     # --- Messages ---
 
-    def message_count(self) -> int:
-        return self._messages.count() - 1  # le premier élément est le ressort
+    def add_message(self, text: str, sender: Sender) -> AChatBubble:
+        return self._view.addMessage(text, sender, "Vous" if sender == Sender.User else "Arrera")
 
-    def add_message(self, text: str, from_user: bool) -> Bubble:
-        bubble = Bubble("Vous" if from_user else "Arrera", text, from_user)
-        self._messages.addWidget(bubble)
-        return bubble
-
-    def send(self) -> None:
-        if self._reply_bubble is not None:
-            return
-        text = self._input.text().strip()
-        if not text:
-            self._input.setError(True)
-            return
-
-        self._follow = True
-        self.add_message(text, from_user=True)
-        self._input.clear()
-        self._input.setFocus()
-        self._send_button.setEnabled(False)
-
+    def send(self, text: str) -> None:
+        self.add_message(text, Sender.User)
+        self._input.setBusy(True)
         self._pending_words = REPLIES[self._reply_index % len(REPLIES)].split(" ")
         self._reply_index += 1
-        self._reply_bubble = self.add_message("…", from_user=False)
+        self._reply_bubble = self.add_message("", Sender.Assistant)
         self._reply_timer.start(THINKING_DELAY_MS)
-
-    def _clear_error(self, _text: str) -> None:
-        self._input.setError(False)
 
     def _write_next_word(self) -> None:
         self._reply_timer.setInterval(WORD_INTERVAL_MS)
-        word = self._pending_words.pop(0)
-        current = self._reply_bubble.text()
-        self._reply_bubble.setText(word if current == "…" else f"{current} {word}")
+        separator = " " if self._reply_bubble.text() else ""
+        self._reply_bubble.appendText(separator + self._pending_words.pop(0))
         if not self._pending_words:
             self._end_reply()
 
     def _end_reply(self) -> None:
         self._reply_timer.stop()
+        if self._reply_bubble is not None and not self._reply_bubble.text():
+            self._reply_bubble.setText("Réponse arrêtée.")
         self._reply_bubble = None
-        self._send_button.setEnabled(True)
+        self._input.setBusy(False)
 
     def _fill(self) -> None:
-        self._follow = True
         for index in range(50):
-            self.add_message(REPLIES[index % len(REPLIES)], from_user=index % 2 == 0)
+            sender = Sender.User if index % 2 == 0 else Sender.Assistant
+            self.add_message(REPLIES[index % len(REPLIES)], sender)
+        self._view.scrollToEnd()
 
     def clear(self) -> None:
         self._end_reply()
-        self._follow = True
-        while self._messages.count() > 1:
-            self._messages.takeAt(1).widget().deleteLater()
+        self._view.clear()
 
 
 def main() -> int:

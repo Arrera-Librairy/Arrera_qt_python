@@ -39,45 +39,45 @@ def wait_for_layout(bar, previous_maximum):
 
 
 def test_send_and_reply(window):
-    QTest.keyClicks(window._input, "Salut")
-    QTest.keyClick(window._input, Qt.Key.Key_Return)
+    editor = window._input.focusProxy()
+    QTest.keyClicks(editor, "Salut")
+    QTest.keyClick(editor, Qt.Key.Key_Return)
     assert window._input.text() == ""
-    assert not window._send_button.isEnabled()
+    assert window._input.isBusy()
     reply = window._reply_bubble
     wait_for_reply(window)
     assert reply.text() == demo_chat.REPLIES[0]
-    assert window.message_count() == 3
-    assert window._send_button.isEnabled()
+    assert window._view.messageCount() == 3
+    assert not window._input.isBusy()
 
 
-def test_empty_message_shows_error(window):
-    window.send()
-    assert window._input.hasError()
-    assert window.message_count() == 1
-    QTest.keyClicks(window._input, "a")
-    assert not window._input.hasError()
+def test_stop_reply(window):
+    window.send("Salut")
+    reply = window._reply_bubble
+    window._input.stopRequested.emit()
+    assert reply.text() == "Réponse arrêtée."
+    assert not window._input.isBusy()
 
 
 def test_scroll_follows_unless_user_scrolled_up(window):
-    bar = window._scroll.verticalScrollBar()
+    bar = window._view.verticalScrollBar()
     QTest.mouseClick(window._fill_button, Qt.MouseButton.LeftButton)
     wait_for_layout(bar, 0)
     assert bar.value() == bar.maximum() > 0
     bar.setValue(100)
     previous_maximum = bar.maximum()
-    window.add_message("nouveau", from_user=False)
+    window.add_message("nouveau", demo_chat.Sender.Assistant)
     wait_for_layout(bar, previous_maximum)
     assert bar.value() == 100
 
 
 def test_clear_during_reply(window):
-    window._input.setText("Salut")
-    window.send()
+    window.send("Salut")
     window.clear()
     QTest.qWait(20)
     QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-    assert window.message_count() == 0
-    assert window._send_button.isEnabled()
+    assert window._view.messageCount() == 0
+    assert not window._input.isBusy()
 
 
 def test_theme_controls(window):

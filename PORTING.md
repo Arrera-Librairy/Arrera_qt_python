@@ -60,6 +60,12 @@ cette liste quand le sous-module pointera sur une version qui les contient.
 Les images `combobox_popup*` et `tabs_menu_{light,dark}` viennent donc du C++ corrigé : ajouter
 `-DARRERA_QT_CPP_DIR=<dépôt C++>` à la première commande ci-dessous pour les régénérer.
 
+## Widgets propres au Python
+
+`AChatBubble`, `AChatView` et `AChatInput` n'existent pas en C++ : ils ont été écrits ici, sans images
+de référence. S'ils sont portés un jour en C++, le comportement à suivre est celui de
+`tests/test_chat_widgets.py`.
+
 ## Images de référence
 
 `tests/test_golden.py` compare chaque rendu à celui du C++, avec 0 pixel d'écart exigé.

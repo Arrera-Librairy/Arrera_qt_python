@@ -2,7 +2,7 @@
 
 Portage Python (PySide6) de la bibliothèque de widgets [Arrera Qt](https://github.com/Arrera-Librairy/Arrera_qt).
 
-Les 21 widgets de la version C++ 1.1.2 sont portés. Les écarts et défauts connus sont listés dans
+Les 21 widgets de la version C++ 1.1.2 sont portés, avec trois widgets de chat en plus. Les écarts et défauts connus sont listés dans
 [PORTING.md](PORTING.md).
 
 Prérequis : Python 3.14 ou 3.15 ; macOS 14 au minimum sur Mac.
@@ -34,6 +34,37 @@ Démo de chat :
 ```bash
 .venv/bin/python examples/demo_chat.py
 ```
+
+## Widgets de chat
+
+`AChatView` (la conversation), `AChatBubble` (un message) et `AChatInput` (la saisie) n'existent que
+dans la version Python.
+
+```python
+from arrera_qt import AChatBubble, AChatInput, AChatView
+
+view = AChatView()
+saisie = AChatInput()
+saisie.setPlaceholderText("Votre message")
+
+
+def envoyer(texte):
+    view.addMessage(texte, AChatBubble.Sender.User, "Vous")
+    saisie.setBusy(True)  # le bouton devient « Arrêter »
+    bulle = view.addMessage("", AChatBubble.Sender.Assistant, "Assistant")  # affiche « … »
+    worker = MonAssistant(texte, saisie)
+    worker.morceau.connect(bulle.appendText)
+    worker.finished.connect(lambda: saisie.setBusy(False))
+    saisie.stopRequested.connect(worker.requestInterruption)
+    worker.start()
+
+
+saisie.sendRequested.connect(envoyer)
+```
+
+`MonAssistant(texte, parent)` est votre propre `QThread` : il interroge l'assistant, émet chaque
+morceau par un signal `morceau = Signal(str)` et s'arrête si `isInterruptionRequested()`. Le texte est affiché tel quel, sans mise en forme
+Markdown. Après `view.clear()`, n'utilisez plus les anciennes bulles.
 
 ## Qt Designer
 

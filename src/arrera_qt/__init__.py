@@ -1,6 +1,9 @@
 """Arrera Qt pour Python : portage PySide6 de la bibliothèque C++ Arrera Qt."""
 
 from arrera_qt.aapplicationbar import AApplicationBar
+from arrera_qt.achatbubble import AChatBubble
+from arrera_qt.achatinput import AChatInput
+from arrera_qt.achatview import AChatView
 from arrera_qt.acheckbox import ACheckBox
 from arrera_qt.acombobox import AComboBox
 from arrera_qt.aframe import AFrame
@@ -24,6 +27,9 @@ from arrera_qt.atoast import AToast
 
 __all__ = [
     "AApplicationBar",
+    "AChatBubble",
+    "AChatInput",
+    "AChatView",
     "ACheckBox",
     "AComboBox",
     "AFrame",
