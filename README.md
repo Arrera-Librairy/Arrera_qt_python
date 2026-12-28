@@ -2,10 +2,8 @@
 
 Portage Python (PySide6) de la bibliothèque de widgets [Arrera Qt](https://github.com/Arrera-Librairy/Arrera_qt).
 
-> **Portage en cours.** Disponibles : `Arrera_Theme`, `AScrollBar`, `AScrollArea`, `AFrame`, `ALabel`,
-> `APushButton`, `ALineEdit`, `ASwitch`, `ACheckBox`, `ARadioButton`, `AComboBox`, `ASearchBar`,
-> `ASpinBox`, `ANavButton`, `AApplicationBar`, `ASettingRow` et `ASegmentedButton`.
-> L'avancement est suivi dans [PORTING.md](PORTING.md).
+Les 21 widgets de la version C++ 1.1.2 sont portés. Les écarts et défauts connus sont listés dans
+[PORTING.md](PORTING.md).
 
 Prérequis : Python 3.14 ou 3.15 ; macOS 14 au minimum sur Mac.
 
@@ -20,7 +18,18 @@ python3.14 -m venv .venv
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest
 ```
 
-## Démo
+## Exemples
+
+GUI de test avec tous les widgets, construit à partir de `examples/test_ui/test_ui.ui` :
+
+```bash
+.venv/bin/python examples/test_ui/main.py
+```
+
+Le `.ui` est relu à chaque lancement : modifiez-le dans Qt Designer, enregistrez, relancez. Un test
+vérifie qu'il reste identique à celui du dépôt C++ ; il échouera tant que votre version en diffère.
+
+Démo de chat :
 
 ```bash
 .venv/bin/python examples/demo_chat.py
@@ -32,7 +41,7 @@ Le plugin Designer reste dans le dépôt C++ (`upstream/cpp/designer`) et sert a
 Il se compile avec la même version de Qt et le même compilateur que votre Qt Designer ; voir le
 [README C++](https://github.com/Arrera-Librairy/Arrera_qt#qt-designer).
 
-Une fois les widgets portés, un `.ui` se convertira ainsi :
+Un `.ui` se convertit ainsi :
 
 ```bash
 pyside6-uic interface.ui -o ui_interface.py

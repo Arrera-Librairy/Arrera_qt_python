@@ -8,7 +8,7 @@
 ## Correspondance
 
 - `include/arrera_qt/<nom>.h` + `src/<nom>.cpp` → `src/arrera_qt/<nom>.py`
-- `theme/*.json` et `examples/test_ui.ui` : copies octet pour octet, vérifiées par `tests/test_upstream.py`
+- `theme/*.json` et `examples/test_ui/test_ui.ui` : copies octet pour octet, vérifiées par `tests/test_upstream.py`
 - `blendColors` / `withAlpha` locaux à chaque `.cpp` → `src/arrera_qt/_qt.py`
 
 ## Avancement
@@ -19,8 +19,9 @@
 - [x] Lot 3 : `examples/demo_chat.py`
 - [x] Lot 4 : ASwitch, ACheckBox, ARadioButton, AComboBox, ASearchBar, ASpinBox
 - [x] Lot 5 : ANavButton, AApplicationBar, ASettingRow, ASegmentedButton
-- [ ] Lot 6 : ASlider, AProgressBar, AToast, ATabWidget
-- Lot 7, écarté pour l'instant : `gallery.py`, test uic, PyInstaller, documentation
+- [x] Lot 6 : ASlider, AProgressBar, AToast, ATabWidget
+- Lot 7, écarté pour l'instant : essai PyInstaller, documentation finale. La galerie et le test du
+  `.ui` existent déjà : `examples/test_ui/main.py` (portage de `test_ui.cpp`)
 
 ## Versions
 
@@ -45,6 +46,8 @@ La version Python est celle du C++ porté. Un correctif propre au Python ajoute 
 5. Le QSS `opacity` des boutons de défilement d'`ATabBar` n'est pas pris en charge par Qt.
 6. `ALineEdit` et `ASpinBox` ne suivent pas un changement de thème à chaud : leur palette se fige et
    ils ne reçoivent plus de `PaletteChange`. Reproduit tel quel ; tests marqués `xfail` stricts.
+7. `ASlider` émet `sliderMoved` deux fois par déplacement à la souris : `QSlider::setValue()` l'émet
+   déjà quand le curseur est enfoncé. Reproduit tel quel.
 
 ## Images de référence
 

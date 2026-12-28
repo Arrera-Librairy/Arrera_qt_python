@@ -25,8 +25,8 @@ def test_themes_are_identical():
 
 
 def test_example_ui_is_identical():
-    name = "examples/test_ui.ui"
-    assert (ROOT / name).read_bytes() == (UPSTREAM / name).read_bytes()
+    copy = ROOT / "examples" / "test_ui" / "test_ui.ui"
+    assert copy.read_bytes() == (UPSTREAM / "examples" / "test_ui.ui").read_bytes()
 
 
 def test_version_matches_cpp():

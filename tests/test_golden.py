@@ -94,6 +94,15 @@ def test_difference_detects_changes():
         ("nav_vertical_off", ["hover", "pressed", "focus", "disabled"]),
         ("nav_vertical_on", ["focus", "disabled"]),
         ("settingrow", ["hover", "pressed"]),
+        ("slider_horizontal", ["min", "max", "inverted", "hover", "pressed", "focus", "disabled"]),
+        ("slider_vertical", ["min", "max", "inverted", "hover", "pressed", "focus", "disabled"]),
+        ("tabs_pill", ["hover", "disabled", "icons", "closable", "south", "animated", "changed"]),
+        ("tabs_pill_overflow", ["end"]),
+        (
+            "tabs_underline",
+            ["hover", "disabled", "icons", "closable", "south", "animated", "changed"],
+        ),
+        ("tabs_underline_overflow", ["end"]),
         ("segmented", ["hover", "pressed", "focus", "disabled", "changed", "animated"]),
     ],
 )

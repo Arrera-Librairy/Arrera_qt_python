@@ -7,7 +7,10 @@
 #include <QEnterEvent>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QLabel>
+#include <QMenu>
 #include <QMouseEvent>
+#include <QTimer>
 #include <QPixmap>
 
 #include <cstdio>
@@ -20,6 +23,7 @@
 #include "arrera_qt/alabel.h"
 #include "arrera_qt/alineedit.h"
 #include "arrera_qt/anavbutton.h"
+#include "arrera_qt/aprogressbar.h"
 #include "arrera_qt/apushbutton.h"
 #include "arrera_qt/aradiobutton.h"
 #include "arrera_qt/arrera_theme.h"
@@ -28,8 +32,11 @@
 #include "arrera_qt/asearchbar.h"
 #include "arrera_qt/asegmentedbutton.h"
 #include "arrera_qt/asettingrow.h"
+#include "arrera_qt/aslider.h"
 #include "arrera_qt/aspinbox.h"
 #include "arrera_qt/aswitch.h"
+#include "arrera_qt/atabwidget.h"
+#include "arrera_qt/atoast.h"
 
 namespace {
 QString outputDir;
@@ -406,15 +413,15 @@ void spinBoxes()
     render("spinbox_radius_affixes", w, QSize(190, 51));
 }
 
-// Fige l'animation interne à 30 % de sa durée.
+// Relance l'animation interne à 30 % de son parcours, si longue qu'elle paraît figée.
+// Pas de pause() : certains widgets n'interpolent que si l'animation tourne.
 void freezeAnimation(QWidget *w)
 {
     auto *anim = w->findChild<QVariantAnimation *>();
     anim->stop();
-    anim->setDuration(1000);
+    anim->setDuration(1000000000);
     anim->start();
-    anim->pause();
-    anim->setCurrentTime(300);
+    anim->setCurrentTime(300000000);
 }
 
 void moveMouse(QWidget *w, QPointF pos)
@@ -543,6 +550,184 @@ void segmentedButtons()
         render(enabled ? "segmented_icons" : "segmented_icons_disabled", w);
     }
 }
+
+void sliders()
+{
+    for (const Qt::Orientation orientation : {Qt::Horizontal, Qt::Vertical}) {
+        auto make = [orientation](int value = 30, bool inverted = false) {
+            auto *w = new ASlider(orientation);
+            w->setRange(0, 100);
+            w->setValue(value);
+            w->setInvertedAppearance(inverted);
+            return w;
+        };
+        const QString base = orientation == Qt::Horizontal ? "slider_horizontal" : "slider_vertical";
+        render(base, make());
+        render(base + "_min", make(0));
+        render(base + "_max", make(100));
+        render(base + "_inverted", make(30, true));
+        auto *w = make();
+        render(base + "_hover", w, {}, [w] { hover(w); });
+        w = make();
+        render(base + "_pressed", w, {}, [w] { press(w); });
+        w = make();
+        render(base + "_focus", w, {}, [w] { w->setFocus(Qt::TabFocusReason); });
+        w = make();
+        w->setEnabled(false);
+        render(base + "_disabled", w);
+    }
+}
+
+void progressBars()
+{
+    auto make = [](int value, bool text = false) {
+        auto *w = new AProgressBar;
+        w->setValue(value);
+        w->setTextVisible(text);
+        return w;
+    };
+    // Comme freezeAnimation, pour l'animation de l'état indéterminé.
+    auto freezeLoop = [](AProgressBar *w) {
+        auto *anim = w->findChildren<QVariantAnimation *>().at(1);
+        anim->setDuration(1000000000);
+        anim->setCurrentTime(300000000);
+    };
+    for (const int value : {0, 1, 30, 100}) {
+        render(QStringLiteral("progress_%1").arg(value), make(value));
+    }
+    render("progress_text_30", make(30, true));
+    render("progress_text_70", make(70, true));
+    for (const bool text : {false, true}) {
+        auto *w = make(60, text);
+        w->setEnabled(false);
+        render(text ? "progress_text_disabled" : "progress_disabled", w);
+    }
+    auto *w = make(30);
+    w->setInvertedAppearance(true);
+    render("progress_inverted", w, QSize(151, 21));
+    w = make(10);
+    render("progress_animated", w, {}, [w] { w->setValue(90); freezeAnimation(w); });
+    for (const bool enabled : {true, false}) {
+        w = make(0);
+        w->setRange(0, 0);
+        w->setEnabled(enabled);
+        render(enabled ? "progress_indeterminate" : "progress_indeterminate_disabled", w, {},
+               enabled ? Setup([=] { freezeLoop(w); }) : Setup());
+    }
+}
+
+void toasts()
+{
+    const QSize size(420, 90);
+    auto show = [](AToast *w) {
+        w->showAnimated();
+        auto *anim = w->findChild<QPropertyAnimation *>();
+        anim->setCurrentTime(anim->duration());
+    };
+    const QStringList names{"info", "success", "warning", "danger"};
+    for (int i = 0; i < names.size(); ++i) {
+        auto *w = new AToast(QStringLiteral("Fichier enregistré"), AToast::Type(i));
+        render("toast_" + names[i], w, size, [=] { show(w); });
+    }
+    auto *w = new AToast(QStringLiteral("Message supprimé"));
+    w->setAction(QStringLiteral("Annuler"));
+    render("toast_action", w, size, [=] { show(w); });
+    w = new AToast(QStringLiteral("Fichier enregistré"));
+    render("toast_close_hover", w, size, [=] {
+        show(w);
+        hover(w->findChildren<QAbstractButton *>().at(1));
+    });
+    w = new AToast(QStringLiteral("Un message bien trop long pour cette petite fenêtre"));
+    render("toast_narrow", w, QSize(240, 90), [=] { show(w); });
+    w = new AToast(QStringLiteral("Fichier enregistré"));
+    render("toast_fading", w, size, [=] { w->showAnimated(); freezeAnimation(w); });
+}
+
+void tabs()
+{
+    const QSize size(360, 130);
+    for (const auto style : {ATabWidget::TabStyle::Pill, ATabWidget::TabStyle::Underline}) {
+        auto make = [style](int count = 3) {
+            auto *w = new ATabWidget;
+            w->setTabStyle(style);
+            const QStringList names{QStringLiteral("Accueil"), QStringLiteral("Réglages"), QStringLiteral("Aide"),
+                                    QStringLiteral("Historique"), QStringLiteral("Favoris"), QStringLiteral("Compte")};
+            for (int i = 0; i < count; ++i) {
+                w->addTab(new QWidget, names[i]);
+            }
+            return w;
+        };
+        auto over = [](ATabWidget *w, int index) {
+            moveMouse(w->tabBar(), QRectF(w->tabBar()->tabRect(index)).center());
+        };
+        const QString base = style == ATabWidget::TabStyle::Pill ? "tabs_pill" : "tabs_underline";
+        render(base, make(), size);
+        auto *w = make();
+        render(base + "_hover", w, size, [=] { over(w, 1); });
+        w = make();
+        w->setEnabled(false);
+        render(base + "_disabled", w, size);
+        w = make();
+        w->setTabEnabled(1, false);
+        w->setTabIcon(0, sampleIcon());
+        w->setTabIcon(2, sampleIcon());
+        w->setTabText(2, QString());
+        render(base + "_icons", w, size);
+        w = make();
+        w->setTabsClosable(true);
+        render(base + "_closable", w, size);
+        w = make();
+        w->setTabPosition(QTabWidget::South);
+        render(base + "_south", w, size, [=] { over(w, 2); });
+        w = make();
+        render(base + "_animated", w, size, [w] { w->setCurrentIndex(2); freezeAnimation(w->tabBar()); });
+        w = make();
+        render(base + "_changed", w, size, [w] { w->setCurrentIndex(2); });
+        render(base + "_overflow", make(6), size);
+        w = make(6);
+        render(base + "_overflow_end", w, size, [w] { w->setCurrentIndex(5); });
+        w = make(6);
+        w->setOverflowMenuEnabled(false);
+        render(base + "_no_menu", w, size);
+    }
+    auto make = [] {
+        auto *w = new ATabWidget;
+        for (int i = 0; i < 6; ++i) {
+            w->addTab(new QWidget, QStringLiteral("Onglet %1").arg(i + 1));
+        }
+        return w;
+    };
+    auto overflow = [](QWidget *w) {
+        for (auto *b : w->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly)) {
+            return b;
+        }
+        return static_cast<QToolButton *>(nullptr);
+    };
+    auto *w = make();
+    w->setCardPane(false);
+    render("tabs_no_pane", w, size);
+    w = make();
+    w->setCornerRadius(3);
+    render("tabs_radius", w, size);
+    w = make();
+    render("tabs_menu_button_hover", w, size, [=] { hover(overflow(w)); });
+    w = make();
+    render("tabs_menu_button_pressed", w, size, [=] { hover(overflow(w)); overflow(w)->setDown(true); });
+    w = make();
+    w->setTabEnabled(2, false);
+    auto *copy = new QLabel; // copie du menu, fermé avant la capture
+    render("tabs_menu", w, size, [=] {
+        QTimer::singleShot(0, [=] {
+            QWidget *menu = QApplication::activePopupWidget();
+            copy->setPixmap(menu->grab());
+            copy->adjustSize();
+            menu->close();
+        });
+        overflow(w)->click();
+    }, [copy] { return copy; });
+    delete copy;
+    render("tabs_empty", new ATabWidget, size);
+}
 } // namespace
 
 int main(int argc, char *argv[])
@@ -589,6 +774,10 @@ int main(int argc, char *argv[])
         applicationBars();
         settingRows();
         segmentedButtons();
+        sliders();
+        progressBars();
+        toasts();
+        tabs();
     }
     return failures ? 1 : 0;
 }

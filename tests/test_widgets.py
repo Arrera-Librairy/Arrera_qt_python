@@ -19,6 +19,7 @@ from arrera_qt import (
     ALabel,
     ALineEdit,
     ANavButton,
+    AProgressBar,
     APushButton,
     ARadioButton,
     Arrera_Theme,
@@ -27,8 +28,12 @@ from arrera_qt import (
     ASearchBar,
     ASegmentedButton,
     ASettingRow,
+    ASlider,
     ASpinBox,
     ASwitch,
+    ATabBar,
+    ATabWidget,
+    AToast,
 )
 
 pytestmark = pytest.mark.usefixtures("qapp")
@@ -52,6 +57,11 @@ WIDGETS = [
     AApplicationBar,
     ASettingRow,
     ASegmentedButton,
+    ASlider,
+    AProgressBar,
+    ATabBar,
+    ATabWidget,
+    AToast,
 ]
 
 
@@ -100,13 +110,22 @@ API = {
     "titleChanged subtitleChanged",
     ASegmentedButton: "addSegment clear count currentIndex currentData segmentText segmentData "
     "setCurrentData setCurrentIndex sizeHint minimumSizeHint currentIndexChanged segmentClicked",
+    ASlider: "sizeHint minimumSizeHint",
+    AProgressBar: "sizeHint minimumSizeHint",
+    ATabBar: "tabStyle setTabStyle preferredTotalWidth sizeHint layoutChanged",
+    ATabWidget: "tabStyle setTabStyle isCardPane setCardPane cornerRadius setCornerRadius "
+    "isOverflowMenuEnabled setOverflowMenuEnabled tabStyleChanged cardPaneChanged "
+    "cornerRadiusChanged",
+    AToast: "showToast message setMessage toastType setToastType setAction clearAction duration "
+    "setDuration showAnimated dismiss actionTriggered dismissed",
 }
 
 
 @pytest.mark.parametrize("cls", WIDGETS)
 def test_public_api(cls):
     assert getattr(arrera_qt, cls.__name__) is cls
-    assert cls.__module__ == f"arrera_qt.{cls.__name__.lower()}"
+    module = "atabwidget" if cls is ATabBar else cls.__name__.lower()
+    assert cls.__module__ == f"arrera_qt.{module}"
     widget = cls()
     for name in API[cls].split():
         member = getattr(widget, name)
@@ -196,6 +215,8 @@ def test_parent_given_twice():
         (ANavButton, "layoutStyle", "setLayoutStyle", 0, 1),
         (ASettingRow, "title", "setTitle", "", "abc"),
         (ASettingRow, "subtitle", "setSubtitle", "", "abc"),
+        (ATabWidget, "tabStyle", "setTabStyle", 0, 1),
+        (ATabWidget, "cornerRadius", "setCornerRadius", 16, 5),
     ],
 )
 def test_notified_property(cls, name, setter, default, value):
@@ -228,6 +249,14 @@ def test_notified_property(cls, name, setter, default, value):
         (ASearchBar, "searchIconVisible", "isSearchIconVisible", "setSearchIconVisible", True),
         (ASettingRow, "activatable", "isActivatable", "setActivatable", False),
         (ASettingRow, "showDivider", "showDivider", "setShowDivider", False),
+        (ATabWidget, "cardPane", "isCardPane", "setCardPane", True),
+        (
+            ATabWidget,
+            "overflowMenuEnabled",
+            "isOverflowMenuEnabled",
+            "setOverflowMenuEnabled",
+            True,
+        ),
     ],
 )
 def test_boolean_property(cls, name, getter, setter, default):
@@ -250,6 +279,9 @@ def test_invalid_enum_value_is_rejected():
         ALabel().setTypography,
         APushButton().setVariant,
         ANavButton().setLayoutStyle,
+        ATabBar().setTabStyle,
+        ATabWidget().setTabStyle,
+        AToast().setToastType,
     ):
         with pytest.raises(ValueError):
             call(42)

@@ -6,14 +6,16 @@ from PySide6.QtCore import (
     QEvent,
     QPoint,
     QPointF,
+    QPropertyAnimation,
     QRect,
     QRectF,
     QSize,
     Qt,
+    QTimer,
     QVariantAnimation,
 )
 from PySide6.QtGui import QColor, QEnterEvent, QIcon, QImage, QMouseEvent, QPixmap
-from PySide6.QtWidgets import QAbstractButton, QApplication, QLineEdit, QWidget
+from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel, QLineEdit, QToolButton, QWidget
 
 from arrera_qt import (
     AApplicationBar,
@@ -23,6 +25,7 @@ from arrera_qt import (
     ALabel,
     ALineEdit,
     ANavButton,
+    AProgressBar,
     APushButton,
     ARadioButton,
     AScrollArea,
@@ -30,8 +33,11 @@ from arrera_qt import (
     ASearchBar,
     ASegmentedButton,
     ASettingRow,
+    ASlider,
     ASpinBox,
     ASwitch,
+    ATabWidget,
+    AToast,
 )
 
 # (nom, widget, taille ou sizeHint, mise en état). Si la mise en état renvoie un QWidget,
@@ -379,13 +385,15 @@ def spin_boxes() -> Iterator[Scene]:
 
 
 def freeze_animation(widget: QWidget) -> None:
-    """Fige l'animation interne à 30 % de sa durée."""
+    """Relance l'animation interne à 30 % de son parcours, si longue qu'elle paraît figée.
+
+    Pas de pause() : certains widgets n'interpolent que si l'animation tourne.
+    """
     anim = widget.findChild(QVariantAnimation)
     anim.stop()
-    anim.setDuration(1000)
+    anim.setDuration(1_000_000_000)
     anim.start()
-    anim.pause()
-    anim.setCurrentTime(300)
+    anim.setCurrentTime(300_000_000)
 
 
 def send_mouse(widget: QWidget, kind: QEvent.Type, pos: QPointF) -> None:
@@ -520,6 +528,194 @@ def segmented_buttons() -> Iterator[Scene]:
         yield f"segmented_icons{'' if enabled else '_disabled'}", w, None, None
 
 
+def sliders() -> Iterator[Scene]:
+    for orientation in (Qt.Orientation.Horizontal, Qt.Orientation.Vertical):
+
+        def make(value=30, inverted=False, orientation=orientation):
+            w = ASlider(orientation)
+            w.setRange(0, 100)
+            w.setValue(value)
+            w.setInvertedAppearance(inverted)
+            return w
+
+        base = f"slider_{orientation.name.lower()}"
+        yield base, make(), None, None
+        yield f"{base}_min", make(0), None, None
+        yield f"{base}_max", make(100), None, None
+        yield f"{base}_inverted", make(30, True), None, None
+        w = make()
+        yield f"{base}_hover", w, None, lambda w=w: hover(w)
+        w = make()
+        yield f"{base}_pressed", w, None, lambda w=w: press(w)
+        w = make()
+        yield f"{base}_focus", w, None, lambda w=w: w.setFocus(Qt.FocusReason.TabFocusReason)
+        w = make()
+        w.setEnabled(False)
+        yield f"{base}_disabled", w, None, None
+
+
+def progress_bars() -> Iterator[Scene]:
+    def make(value, text=False):
+        w = AProgressBar()
+        w.setValue(value)
+        w.setTextVisible(text)
+        return w
+
+    def freeze_loop(w):
+        """Comme freeze_animation, pour l'animation de l'état indéterminé."""
+        anim = w.findChildren(QVariantAnimation)[1]
+        anim.setDuration(1_000_000_000)
+        anim.setCurrentTime(300_000_000)
+
+    def animate(w):
+        w.setValue(90)
+        freeze_animation(w)
+
+    for value in (0, 1, 30, 100):
+        yield f"progress_{value}", make(value), None, None
+    yield "progress_text_30", make(30, True), None, None
+    yield "progress_text_70", make(70, True), None, None
+    for text in (False, True):
+        w = make(60, text)
+        w.setEnabled(False)
+        yield f"progress_{'text_' if text else ''}disabled", w, None, None
+    w = make(30)
+    w.setInvertedAppearance(True)
+    yield "progress_inverted", w, QSize(151, 21), None
+    w = make(10)
+    yield "progress_animated", w, None, lambda w=w: animate(w)
+    for enabled in (True, False):
+        w = make(0)
+        w.setRange(0, 0)
+        w.setEnabled(enabled)
+        state = (lambda w=w: freeze_loop(w)) if enabled else None
+        yield f"progress_indeterminate{'' if enabled else '_disabled'}", w, None, state
+
+
+def toasts() -> Iterator[Scene]:
+    size = QSize(420, 90)
+
+    def show(w):
+        w.showAnimated()
+        anim = w.findChild(QPropertyAnimation)
+        anim.setCurrentTime(anim.duration())
+
+    def show_close_hover(w):
+        show(w)
+        hover(w.findChildren(QAbstractButton)[1])
+
+    def show_fading(w):
+        w.showAnimated()
+        freeze_animation(w)
+
+    for type_ in AToast.Type:
+        w = AToast("Fichier enregistré", type_)
+        yield f"toast_{type_.name.lower()}", w, size, lambda w=w: show(w)
+    w = AToast("Message supprimé")
+    w.setAction("Annuler")
+    yield "toast_action", w, size, lambda w=w: show(w)
+    w = AToast("Fichier enregistré")
+    yield "toast_close_hover", w, size, lambda w=w: show_close_hover(w)
+    w = AToast("Un message bien trop long pour cette petite fenêtre")
+    yield "toast_narrow", w, QSize(240, 90), lambda w=w: show(w)
+    w = AToast("Fichier enregistré")
+    yield "toast_fading", w, size, lambda w=w: show_fading(w)
+
+
+def tabs() -> Iterator[Scene]:
+    size = QSize(360, 130)
+
+    def over(w, index):
+        center = QRectF(w.tabBar().tabRect(index)).center()
+        send_mouse(w.tabBar(), QEvent.Type.MouseMove, center)
+
+    def animate(w):
+        w.setCurrentIndex(2)
+        freeze_animation(w.tabBar())
+
+    for style in ATabWidget.TabStyle:
+
+        def make(count=3, style=style):
+            w = ATabWidget()
+            w.setTabStyle(style)
+            names = ["Accueil", "Réglages", "Aide", "Historique", "Favoris", "Compte"]
+            for name in names[:count]:
+                w.addTab(QWidget(), name)
+            return w
+
+        base = f"tabs_{style.name.lower()}"
+        yield base, make(), size, None
+        w = make()
+        yield f"{base}_hover", w, size, lambda w=w: over(w, 1)
+        w = make()
+        w.setEnabled(False)
+        yield f"{base}_disabled", w, size, None
+        w = make()
+        w.setTabEnabled(1, False)
+        w.setTabIcon(0, sample_icon())
+        w.setTabIcon(2, sample_icon())
+        w.setTabText(2, "")
+        yield f"{base}_icons", w, size, None
+        w = make()
+        w.setTabsClosable(True)
+        yield f"{base}_closable", w, size, None
+        w = make()
+        w.setTabPosition(ATabWidget.TabPosition.South)
+        yield f"{base}_south", w, size, lambda w=w: over(w, 2)
+        w = make()
+        yield f"{base}_animated", w, size, lambda w=w: animate(w)
+        w = make()
+        yield f"{base}_changed", w, size, lambda w=w: w.setCurrentIndex(2)
+        yield f"{base}_overflow", make(6), size, None
+        w = make(6)
+        yield f"{base}_overflow_end", w, size, lambda w=w: w.setCurrentIndex(5)
+        w = make(6)
+        w.setOverflowMenuEnabled(False)
+        yield f"{base}_no_menu", w, size, None
+
+    def make_numbered():
+        w = ATabWidget()
+        for number in range(1, 7):
+            w.addTab(QWidget(), f"Onglet {number}")
+        return w
+
+    def overflow(w):
+        options = Qt.FindChildOption.FindDirectChildrenOnly
+        return w.findChildren(QToolButton, options=options)[0]
+
+    def press_menu_button(w):
+        hover(overflow(w))
+        overflow(w).setDown(True)
+
+    def open_menu(w):
+        copy = QLabel()  # copie du menu, fermé avant la capture
+
+        def copy_menu():
+            menu = QApplication.activePopupWidget()
+            copy.setPixmap(menu.grab())
+            copy.adjustSize()
+            menu.close()
+
+        QTimer.singleShot(0, copy_menu)
+        overflow(w).click()
+        return copy
+
+    w = make_numbered()
+    w.setCardPane(False)
+    yield "tabs_no_pane", w, size, None
+    w = make_numbered()
+    w.setCornerRadius(3)
+    yield "tabs_radius", w, size, None
+    w = make_numbered()
+    yield "tabs_menu_button_hover", w, size, lambda w=w: hover(overflow(w))
+    w = make_numbered()
+    yield "tabs_menu_button_pressed", w, size, lambda w=w: press_menu_button(w)
+    w = make_numbered()
+    w.setTabEnabled(2, False)
+    yield "tabs_menu", w, size, lambda w=w: open_menu(w)
+    yield "tabs_empty", ATabWidget(), size, None
+
+
 def all_scenes() -> Iterator[Scene]:
     for group in (
         scroll_bars,
@@ -536,5 +732,9 @@ def all_scenes() -> Iterator[Scene]:
         application_bars,
         setting_rows,
         segmented_buttons,
+        sliders,
+        progress_bars,
+        toasts,
+        tabs,
     ):
         yield from group()
