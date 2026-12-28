@@ -28,6 +28,7 @@ arrera_qt = ["theme/*.json", "py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["examples"]
 
 [tool.ruff]
 target-version = "py314"

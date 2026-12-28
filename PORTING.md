@@ -16,7 +16,7 @@
 - [x] Lot 0 : squelette, `_qt.py`, thèmes, CI
 - [x] Lot 1 : `arrera_theme.py`
 - [x] Lot 2 : AScrollBar, AScrollArea, AFrame, ALabel, APushButton, ALineEdit
-- [ ] Lot 3 : `examples/demo_chat.py`, puis validation sur macOS
+- [ ] Lot 3 : `examples/demo_chat.py` écrit ; **validation sur macOS en attente**
 - [ ] Lot 4 : ASwitch, ACheckBox, ARadioButton, AComboBox, ASearchBar, ASpinBox
 - [ ] Lot 5 : ANavButton, AApplicationBar, ASettingRow, ASegmentedButton
 - [ ] Lot 6 : ASlider, AProgressBar, AToast, ATabWidget

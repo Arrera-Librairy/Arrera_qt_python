@@ -15,6 +15,8 @@ from PySide6.QtWidgets import QApplication
 
 from arrera_qt import Arrera_Theme
 
+OFFSCREEN_NOTICE = "This plugin does not support propagateSizeHints()"
+
 
 @pytest.fixture(scope="session")
 def qapp():
@@ -33,6 +35,8 @@ def no_silent_errors(monkeypatch):
     previous = qInstallMessageHandler(lambda _type, _context, message: errors.append(message))
     yield errors
     qInstallMessageHandler(previous)
+    # Limite de l'affichage « offscreen », pour toute fenêtre ayant une taille minimale.
+    errors[:] = [e for e in errors if e != OFFSCREEN_NOTICE]
     assert not errors, f"Erreurs ou messages Qt inattendus : {errors}"
 
 

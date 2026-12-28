@@ -19,6 +19,12 @@ python3.14 -m venv .venv
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest
 ```
 
+## Démo
+
+```bash
+.venv/bin/python examples/demo_chat.py
+```
+
 ## Qt Designer
 
 Le plugin Designer reste dans le dépôt C++ (`upstream/cpp/designer`) et sert aux deux langages.
