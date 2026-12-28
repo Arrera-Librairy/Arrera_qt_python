@@ -12,17 +12,21 @@ from PySide6.QtWidgets import QApplication, QFrame, QLineEdit, QWidget
 
 import arrera_qt
 from arrera_qt import (
+    AApplicationBar,
     ACheckBox,
     AComboBox,
     AFrame,
     ALabel,
     ALineEdit,
+    ANavButton,
     APushButton,
     ARadioButton,
     Arrera_Theme,
     AScrollArea,
     AScrollBar,
     ASearchBar,
+    ASegmentedButton,
+    ASettingRow,
     ASpinBox,
     ASwitch,
 )
@@ -44,6 +48,10 @@ WIDGETS = [
     AComboBox,
     ASearchBar,
     ASpinBox,
+    ANavButton,
+    AApplicationBar,
+    ASettingRow,
+    ASegmentedButton,
 ]
 
 
@@ -85,6 +93,13 @@ API = {
     "backgroundColor setBackgroundColor resetBackgroundColor lineEdit sizeHint minimumSizeHint "
     "clear selectAll textChanged textEdited returnPressed searchRequested cleared",
     ASpinBox: "cornerRadius setCornerRadius sizeHint minimumSizeHint cornerRadiusChanged",
+    ANavButton: "layoutStyle setLayoutStyle sizeHint minimumSizeHint layoutStyleChanged",
+    AApplicationBar: "layout",
+    ASettingRow: "title setTitle subtitle setSubtitle icon setIcon isActivatable setActivatable "
+    "showDivider setShowDivider setWidget widget sizeHint minimumSizeHint activated "
+    "titleChanged subtitleChanged",
+    ASegmentedButton: "addSegment clear count currentIndex currentData segmentText segmentData "
+    "setCurrentData setCurrentIndex sizeHint minimumSizeHint currentIndexChanged segmentClicked",
 }
 
 
@@ -178,6 +193,9 @@ def test_parent_given_twice():
         (APushButton, "cornerRadius", "setCornerRadius", -1, 9),
         (ASpinBox, "cornerRadius", "setCornerRadius", 12, 5),
         (ASearchBar, "text", "setText", "", "abc"),
+        (ANavButton, "layoutStyle", "setLayoutStyle", 0, 1),
+        (ASettingRow, "title", "setTitle", "", "abc"),
+        (ASettingRow, "subtitle", "setSubtitle", "", "abc"),
     ],
 )
 def test_notified_property(cls, name, setter, default, value):
@@ -208,6 +226,8 @@ def test_notified_property(cls, name, setter, default, value):
         ),
         (ASearchBar, "clearButtonEnabled", "isClearButtonEnabled", "setClearButtonEnabled", True),
         (ASearchBar, "searchIconVisible", "isSearchIconVisible", "setSearchIconVisible", True),
+        (ASettingRow, "activatable", "isActivatable", "setActivatable", False),
+        (ASettingRow, "showDivider", "showDivider", "setShowDivider", False),
     ],
 )
 def test_boolean_property(cls, name, getter, setter, default):
@@ -225,7 +245,12 @@ def test_boolean_property(cls, name, getter, setter, default):
 
 
 def test_invalid_enum_value_is_rejected():
-    for call in (AFrame().setCardStyle, ALabel().setTypography, APushButton().setVariant):
+    for call in (
+        AFrame().setCardStyle,
+        ALabel().setTypography,
+        APushButton().setVariant,
+        ANavButton().setLayoutStyle,
+    ):
         with pytest.raises(ValueError):
             call(42)
 

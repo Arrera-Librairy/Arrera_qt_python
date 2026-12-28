@@ -13,17 +13,21 @@
 #include <cstdio>
 #include <functional>
 
+#include "arrera_qt/aapplicationbar.h"
 #include "arrera_qt/acheckbox.h"
 #include "arrera_qt/acombobox.h"
 #include "arrera_qt/aframe.h"
 #include "arrera_qt/alabel.h"
 #include "arrera_qt/alineedit.h"
+#include "arrera_qt/anavbutton.h"
 #include "arrera_qt/apushbutton.h"
 #include "arrera_qt/aradiobutton.h"
 #include "arrera_qt/arrera_theme.h"
 #include "arrera_qt/ascrollarea.h"
 #include "arrera_qt/ascrollbar.h"
 #include "arrera_qt/asearchbar.h"
+#include "arrera_qt/asegmentedbutton.h"
+#include "arrera_qt/asettingrow.h"
 #include "arrera_qt/aspinbox.h"
 #include "arrera_qt/aswitch.h"
 
@@ -401,6 +405,144 @@ void spinBoxes()
     w->setSuffix(QStringLiteral(" px"));
     render("spinbox_radius_affixes", w, QSize(190, 51));
 }
+
+// Fige l'animation interne à 30 % de sa durée.
+void freezeAnimation(QWidget *w)
+{
+    auto *anim = w->findChild<QVariantAnimation *>();
+    anim->stop();
+    anim->setDuration(1000);
+    anim->start();
+    anim->pause();
+    anim->setCurrentTime(300);
+}
+
+void moveMouse(QWidget *w, QPointF pos)
+{
+    QMouseEvent event(QEvent::MouseMove, pos, w->mapToGlobal(pos), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(w, &event);
+}
+
+void navButtons()
+{
+    for (const auto style : {ANavButton::LayoutStyle::Horizontal, ANavButton::LayoutStyle::Vertical}) {
+        auto make = [style](bool checked = false, const QString &text = QStringLiteral("Accueil")) {
+            auto *w = new ANavButton(sampleIcon(), text);
+            w->setLayoutStyle(style);
+            w->setChecked(checked);
+            return w;
+        };
+        const QString base = style == ANavButton::LayoutStyle::Vertical ? "nav_vertical" : "nav_horizontal";
+        for (const bool checked : {false, true}) {
+            const QString name = base + (checked ? "_on" : "_off");
+            render(name, make(checked));
+            auto *w = make(checked);
+            render(name + "_hover", w, {}, [w] { hover(w); });
+            w = make(checked);
+            render(name + "_pressed", w, {}, [w] { press(w); });
+            w = make(checked);
+            render(name + "_focus", w, {}, [w] { w->setFocus(Qt::TabFocusReason); });
+            w = make(checked);
+            w->setEnabled(false);
+            render(name + "_disabled", w);
+        }
+        auto *w = make();
+        render(base + "_animated", w, {}, [w] { w->setChecked(true); freezeAnimation(w); });
+        render(base + "_icon_only", make(true, QString()));
+        render(base + "_stretched", make(true), QSize(151, 71));
+        w = new ANavButton(QStringLiteral("Texte"));
+        w->setLayoutStyle(style);
+        render(base + "_text_only", w);
+    }
+}
+
+void applicationBars()
+{
+    render("appbar", new AApplicationBar, QSize(80, 120));
+    auto *w = new AApplicationBar;
+    for (const QString &text : {QStringLiteral("Un"), QStringLiteral("Deux")}) {
+        auto *button = new ANavButton(sampleIcon(), text);
+        button->setLayoutStyle(ANavButton::LayoutStyle::Vertical);
+        button->setChecked(text == QStringLiteral("Un"));
+        w->layout()->addWidget(button);
+    }
+    render("appbar_buttons", w);
+}
+
+void settingRows()
+{
+    auto make = [](const QString &subtitle = QStringLiteral("Description courte")) {
+        return new ASettingRow(QStringLiteral("Réglage"), subtitle);
+    };
+    render("settingrow", make());
+    render("settingrow_title_only", make(QString()));
+    for (const bool enabled : {true, false}) {
+        auto *w = make();
+        w->setIcon(sampleIcon());
+        w->setShowDivider(true);
+        w->setActivatable(true);
+        auto *toggle = new ASwitch;
+        toggle->setChecked(true);
+        w->setWidget(toggle);
+        w->setEnabled(enabled);
+        render(enabled ? "settingrow_full" : "settingrow_full_disabled", w, QSize(300, 71));
+    }
+    auto *w = make();
+    render("settingrow_inert_hover", w, {}, [w] { hover(w); });
+    w = make();
+    w->setActivatable(true);
+    render("settingrow_hover", w, {}, [w] { hover(w); });
+    w = make();
+    w->setActivatable(true);
+    render("settingrow_pressed", w, {}, [w] { press(w); });
+    render("settingrow_wrapped", make(QStringLiteral("Une description assez longue pour passer à la ligne")),
+           QSize(240, 90));
+}
+
+void segmentedButtons()
+{
+    auto make = [](int current = 0) {
+        auto *w = new ASegmentedButton;
+        for (const QString &text : {QStringLiteral("Jour"), QStringLiteral("Semaine"), QStringLiteral("Mois"), QStringLiteral("An")}) {
+            w->addSegment(text);
+        }
+        w->setCurrentIndex(current);
+        return w;
+    };
+    auto over = [](ASegmentedButton *w, int index) {
+        return QPointF(3.0 + (index + 0.5) * (w->width() - 6.0) / w->count(), w->height() / 2.0);
+    };
+    render("segmented", make());
+    render("segmented_empty", new ASegmentedButton);
+    render("segmented_last", make(3), QSize(301, 47));
+    auto *w = make();
+    render("segmented_hover", w, {}, [=] { moveMouse(w, over(w, 2)); });
+    w = make(1);
+    render("segmented_hover_active", w, {}, [=] { moveMouse(w, over(w, 1)); });
+    w = make();
+    render("segmented_pressed", w, {}, [=] {
+        const QPointF pos = over(w, 2);
+        moveMouse(w, pos);
+        QMouseEvent event(QEvent::MouseButtonPress, pos, w->mapToGlobal(pos), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(w, &event);
+    });
+    w = make();
+    render("segmented_focus", w, {}, [w] { w->setFocus(Qt::TabFocusReason); });
+    w = make(1);
+    w->setEnabled(false);
+    render("segmented_disabled", w);
+    w = make();
+    render("segmented_animated", w, {}, [w] { w->setCurrentIndex(2); freezeAnimation(w); });
+    w = make();
+    render("segmented_changed", w, {}, [w] { w->setCurrentIndex(3); });
+    for (const bool enabled : {true, false}) {
+        w = new ASegmentedButton;
+        w->addSegment(sampleIcon(), QStringLiteral("Icône"));
+        w->addSegment(sampleIcon(), QString());
+        w->setEnabled(enabled);
+        render(enabled ? "segmented_icons" : "segmented_icons_disabled", w);
+    }
+}
 } // namespace
 
 int main(int argc, char *argv[])
@@ -443,6 +585,10 @@ int main(int argc, char *argv[])
         comboBoxes();
         searchBars();
         spinBoxes();
+        navButtons();
+        applicationBars();
+        settingRows();
+        segmentedButtons();
     }
     return failures ? 1 : 0;
 }

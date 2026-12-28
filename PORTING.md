@@ -18,9 +18,9 @@
 - [x] Lot 2 : AScrollBar, AScrollArea, AFrame, ALabel, APushButton, ALineEdit
 - [x] Lot 3 : `examples/demo_chat.py`
 - [x] Lot 4 : ASwitch, ACheckBox, ARadioButton, AComboBox, ASearchBar, ASpinBox
-- [ ] Lot 5 : ANavButton, AApplicationBar, ASettingRow, ASegmentedButton
+- [x] Lot 5 : ANavButton, AApplicationBar, ASettingRow, ASegmentedButton
 - [ ] Lot 6 : ASlider, AProgressBar, AToast, ATabWidget
-- [ ] Lot 7 : `gallery.py`, test uic, PyInstaller, documentation
+- Lot 7, écarté pour l'instant : `gallery.py`, test uic, PyInstaller, documentation
 
 ## Versions
 

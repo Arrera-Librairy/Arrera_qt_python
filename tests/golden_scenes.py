@@ -2,21 +2,34 @@
 
 from collections.abc import Callable, Iterator
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtCore import (
+    QEvent,
+    QPoint,
+    QPointF,
+    QRect,
+    QRectF,
+    QSize,
+    Qt,
+    QVariantAnimation,
+)
 from PySide6.QtGui import QColor, QEnterEvent, QIcon, QImage, QMouseEvent, QPixmap
 from PySide6.QtWidgets import QAbstractButton, QApplication, QLineEdit, QWidget
 
 from arrera_qt import (
+    AApplicationBar,
     ACheckBox,
     AComboBox,
     AFrame,
     ALabel,
     ALineEdit,
+    ANavButton,
     APushButton,
     ARadioButton,
     AScrollArea,
     AScrollBar,
     ASearchBar,
+    ASegmentedButton,
+    ASettingRow,
     ASpinBox,
     ASwitch,
 )
@@ -365,6 +378,148 @@ def spin_boxes() -> Iterator[Scene]:
     yield "spinbox_radius_affixes", w, QSize(190, 51), None
 
 
+def freeze_animation(widget: QWidget) -> None:
+    """Fige l'animation interne à 30 % de sa durée."""
+    anim = widget.findChild(QVariantAnimation)
+    anim.stop()
+    anim.setDuration(1000)
+    anim.start()
+    anim.pause()
+    anim.setCurrentTime(300)
+
+
+def send_mouse(widget: QWidget, kind: QEvent.Type, pos: QPointF) -> None:
+    pressed = kind == QEvent.Type.MouseButtonPress
+    button = Qt.MouseButton.LeftButton if pressed else Qt.MouseButton.NoButton
+    event = QMouseEvent(
+        kind,
+        pos,
+        QPointF(widget.mapToGlobal(pos)),
+        button,
+        button,
+        Qt.KeyboardModifier.NoModifier,
+    )
+    QApplication.sendEvent(widget, event)
+
+
+def nav_buttons() -> Iterator[Scene]:
+    def animate(w):
+        w.setChecked(True)
+        freeze_animation(w)
+
+    for style in ANavButton.LayoutStyle:
+
+        def make(checked=False, text="Accueil", style=style):
+            w = ANavButton(sample_icon(), text)
+            w.setLayoutStyle(style)
+            w.setChecked(checked)
+            return w
+
+        base = f"nav_{style.name.lower()}"
+        for checked in (False, True):
+            name = f"{base}_{'on' if checked else 'off'}"
+            yield name, make(checked), None, None
+            w = make(checked)
+            yield f"{name}_hover", w, None, lambda w=w: hover(w)
+            w = make(checked)
+            yield f"{name}_pressed", w, None, lambda w=w: press(w)
+            w = make(checked)
+            yield f"{name}_focus", w, None, lambda w=w: w.setFocus(Qt.FocusReason.TabFocusReason)
+            w = make(checked)
+            w.setEnabled(False)
+            yield f"{name}_disabled", w, None, None
+        w = make()
+        yield f"{base}_animated", w, None, lambda w=w: animate(w)
+        yield f"{base}_icon_only", make(True, ""), None, None
+        yield f"{base}_stretched", make(True), QSize(151, 71), None
+        w = ANavButton("Texte")
+        w.setLayoutStyle(style)
+        yield f"{base}_text_only", w, None, None
+
+
+def application_bars() -> Iterator[Scene]:
+    yield "appbar", AApplicationBar(), QSize(80, 120), None
+    w = AApplicationBar()
+    for text in ("Un", "Deux"):
+        button = ANavButton(sample_icon(), text)
+        button.setLayoutStyle(ANavButton.LayoutStyle.Vertical)
+        button.setChecked(text == "Un")
+        w.layout().addWidget(button)
+    yield "appbar_buttons", w, None, None
+
+
+def setting_rows() -> Iterator[Scene]:
+    def make(subtitle="Description courte"):
+        return ASettingRow("Réglage", subtitle)
+
+    yield "settingrow", make(), None, None
+    yield "settingrow_title_only", make(""), None, None
+    for enabled in (True, False):
+        w = make()
+        w.setIcon(sample_icon())
+        w.setShowDivider(True)
+        w.setActivatable(True)
+        toggle = ASwitch()
+        toggle.setChecked(True)
+        w.setWidget(toggle)
+        w.setEnabled(enabled)
+        yield f"settingrow_full{'' if enabled else '_disabled'}", w, QSize(300, 71), None
+    w = make()
+    yield "settingrow_inert_hover", w, None, lambda w=w: hover(w)
+    w = make()
+    w.setActivatable(True)
+    yield "settingrow_hover", w, None, lambda w=w: hover(w)
+    w = make()
+    w.setActivatable(True)
+    yield "settingrow_pressed", w, None, lambda w=w: press(w)
+    w = make("Une description assez longue pour passer à la ligne")
+    yield "settingrow_wrapped", w, QSize(240, 90), None
+
+
+def segmented_buttons() -> Iterator[Scene]:
+    def make(current=0):
+        w = ASegmentedButton()
+        for text in ("Jour", "Semaine", "Mois", "An"):
+            w.addSegment(text)
+        w.setCurrentIndex(current)
+        return w
+
+    def mouse(w, index, *kinds):
+        x = 3.0 + (index + 0.5) * (w.width() - 6.0) / w.count()
+        for kind in kinds:
+            send_mouse(w, kind, QPointF(x, w.height() / 2.0))
+
+    def animate(w):
+        w.setCurrentIndex(2)
+        freeze_animation(w)
+
+    move, down = QEvent.Type.MouseMove, QEvent.Type.MouseButtonPress
+    yield "segmented", make(), None, None
+    yield "segmented_empty", ASegmentedButton(), None, None
+    yield "segmented_last", make(3), QSize(301, 47), None
+    w = make()
+    yield "segmented_hover", w, None, lambda w=w: mouse(w, 2, move)
+    w = make(1)
+    yield "segmented_hover_active", w, None, lambda w=w: mouse(w, 1, move)
+    w = make()
+    yield "segmented_pressed", w, None, lambda w=w: mouse(w, 2, move, down)
+    w = make()
+    yield "segmented_focus", w, None, lambda w=w: w.setFocus(Qt.FocusReason.TabFocusReason)
+    w = make(1)
+    w.setEnabled(False)
+    yield "segmented_disabled", w, None, None
+    w = make()
+    yield "segmented_animated", w, None, lambda w=w: animate(w)
+    w = make()
+    yield "segmented_changed", w, None, lambda w=w: w.setCurrentIndex(3)
+    for enabled in (True, False):
+        w = ASegmentedButton()
+        w.addSegment(sample_icon(), "Icône")
+        w.addSegment(sample_icon(), "")
+        w.setEnabled(enabled)
+        yield f"segmented_icons{'' if enabled else '_disabled'}", w, None, None
+
+
 def all_scenes() -> Iterator[Scene]:
     for group in (
         scroll_bars,
@@ -377,5 +532,9 @@ def all_scenes() -> Iterator[Scene]:
         combo_boxes,
         search_bars,
         spin_boxes,
+        nav_buttons,
+        application_bars,
+        setting_rows,
+        segmented_buttons,
     ):
         yield from group()

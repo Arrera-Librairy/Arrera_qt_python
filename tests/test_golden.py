@@ -89,6 +89,12 @@ def test_difference_detects_changes():
         ("combobox", ["hover", "focus", "disabled", "open", "popup", "icon"]),
         ("searchbar", ["hover", "focus", "disabled", "clear_hover", "clear_pressed", "bare"]),
         ("spinbox", ["min", "max", "hover", "focus", "disabled", "minus_hover", "plus_pressed"]),
+        ("nav_horizontal_off", ["hover", "pressed", "focus", "disabled"]),
+        ("nav_horizontal_on", ["hover", "focus", "disabled"]),
+        ("nav_vertical_off", ["hover", "pressed", "focus", "disabled"]),
+        ("nav_vertical_on", ["focus", "disabled"]),
+        ("settingrow", ["hover", "pressed"]),
+        ("segmented", ["hover", "pressed", "focus", "disabled", "changed", "animated"]),
     ],
 )
 def test_references_show_distinct_states(scene, states, scheme):
