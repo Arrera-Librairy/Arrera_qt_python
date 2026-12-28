@@ -33,7 +33,6 @@ pythonpath = ["examples"]
 [tool.ruff]
 target-version = "py314"
 line-length = 100
-extend-exclude = ["upstream"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B"]

@@ -1,5 +1,10 @@
-"""Le package reste aligné sur la version C++ figée dans upstream/cpp."""
+"""Le package reste aligné sur le dépôt C++, s'il est présent.
 
+Il est cherché à côté de ce dépôt, dans « arrera_qt », ou à l'endroit indiqué par la variable
+d'environnement ARRERA_QT_CPP_DIR.
+"""
+
+import os
 import re
 from pathlib import Path
 
@@ -8,13 +13,13 @@ import pytest
 import arrera_qt
 
 ROOT = Path(__file__).parent.parent
-UPSTREAM = ROOT / "upstream" / "cpp"
+UPSTREAM = Path(os.environ.get("ARRERA_QT_CPP_DIR", ROOT.parent / "arrera_qt"))
 THEMES = ROOT / "src" / "arrera_qt" / "theme"
 
 
-@pytest.fixture(autouse=True)
-def require_upstream():
-    assert (UPSTREAM / "CMakeLists.txt").is_file(), "lancer : git submodule update --init"
+pytestmark = pytest.mark.skipif(
+    not (UPSTREAM / "CMakeLists.txt").is_file(), reason=f"dépôt C++ absent de {UPSTREAM}"
+)
 
 
 def test_themes_are_identical():

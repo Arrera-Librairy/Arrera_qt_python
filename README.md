@@ -2,21 +2,31 @@
 
 Portage Python (PySide6) de la bibliothèque de widgets [Arrera Qt](https://github.com/Arrera-Librairy/Arrera_qt).
 
-Les 21 widgets de la version C++ 1.1.2 sont portés, avec trois widgets de chat en plus. Les écarts et défauts connus sont listés dans
-[PORTING.md](PORTING.md).
+Les 21 widgets de la version C++ 1.1.3 sont portés, avec trois widgets de chat en plus.
+Les écarts et défauts connus sont listés dans [PORTING.md](PORTING.md).
 
 Prérequis : Python 3.14 ou 3.15 ; macOS 14 au minimum sur Mac.
 
-## Développement
+## Installation
 
-Le code C++ de référence est un sous-module Git, dans `upstream/cpp` :
+Depuis un tag GitHub :
 
 ```bash
-git submodule update --init
+python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.3"
+```
+
+La même ligne, sans `python -m pip install` ni guillemets, se place dans un `requirements.txt`.
+
+## Développement
+
+```bash
 python3.14 -m venv .venv
 .venv/bin/python -m pip install -e ".[dev]"
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest
 ```
+
+Si le dépôt C++ est présent à côté de celui-ci, dans un dossier `arrera_qt`, les tests vérifient aussi
+que les thèmes, le `.ui` et le numéro de version sont identiques.
 
 ## Exemples
 
@@ -77,7 +87,7 @@ celles de l'utilisateur gardent le texte tel quel. `bulle.setMarkdownEnabled()` 
 
 ## Qt Designer
 
-Le plugin Designer reste dans le dépôt C++ (`upstream/cpp/designer`) et sert aux deux langages.
+Le plugin Designer reste dans le dépôt C++ (dossier `designer`) et sert aux deux langages.
 Il se compile avec la même version de Qt et le même compilateur que votre Qt Designer ; voir le
 [README C++](https://github.com/Arrera-Librairy/Arrera_qt#qt-designer).
 
