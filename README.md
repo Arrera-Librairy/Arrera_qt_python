@@ -2,7 +2,7 @@
 
 Portage Python (PySide6) de la bibliothèque de widgets [Arrera Qt](https://github.com/Arrera-Librairy/Arrera_qt).
 
-> **Portage en cours.** Le package s'installe, mais aucun widget n'est encore disponible.
+> **Portage en cours.** Le gestionnaire de thèmes `Arrera_Theme` est disponible, mais aucun widget ne l'est encore.
 > L'avancement est suivi dans [PORTING.md](PORTING.md).
 
 Prérequis : Python 3.14 ou 3.15 ; macOS 14 au minimum sur Mac.

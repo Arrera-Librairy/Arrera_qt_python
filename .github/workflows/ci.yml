@@ -46,4 +46,4 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then bin=Scripts; else bin=bin; fi
           "$RUNNER_TEMP/venv/$bin/python" -m pip install dist/*.whl
           cd "$RUNNER_TEMP"
-          "venv/$bin/python" -c "from importlib.resources import files; n = len(list((files('arrera_qt') / 'theme').iterdir())); assert n == 11, n"
+          "venv/$bin/python" -c "from arrera_qt import Arrera_Theme; n = len(Arrera_Theme.availableThemes()); assert n == 11, n"

@@ -6,8 +6,12 @@ import sys
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtCore import qInstallMessageHandler
+import shiboken6
+from PySide6.QtCore import QCoreApplication, QSettings, qInstallMessageHandler
+from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QApplication
+
+from arrera_qt import Arrera_Theme
 
 
 @pytest.fixture(scope="session")
@@ -28,3 +32,25 @@ def no_silent_errors(monkeypatch):
     yield errors
     qInstallMessageHandler(previous)
     assert not errors, f"Erreurs ou messages Qt inattendus : {errors}"
+
+
+@pytest.fixture(autouse=True)
+def isolated_settings(tmp_path):
+    """Redirige QSettings vers un dossier temporaire, jamais vers les réglages réels."""
+    QCoreApplication.setOrganizationName("ArreraTests")
+    QCoreApplication.setApplicationName("ArreraTests")
+    QSettings.setDefaultFormat(QSettings.Format.IniFormat)
+    for scope in (QSettings.Scope.UserScope, QSettings.Scope.SystemScope):
+        QSettings.setPath(QSettings.Format.IniFormat, scope, str(tmp_path))
+    assert QSettings().fileName().startswith(str(tmp_path))
+
+
+@pytest.fixture(autouse=True)
+def fresh_theme():
+    """Supprime le singleton du thème après chaque test."""
+    yield
+    if Arrera_Theme._instance is not None:
+        shiboken6.delete(Arrera_Theme._instance)
+    assert Arrera_Theme._instance is None
+    if QApplication.instance() is not None:
+        QApplication.setPalette(QPalette())
