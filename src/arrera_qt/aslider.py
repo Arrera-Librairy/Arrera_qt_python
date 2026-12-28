@@ -60,9 +60,8 @@ class ASlider(QSlider):
         return self.minimum() + q_round(q_bound(0.0, ratio, 1.0) * span)
 
     def _moveTo(self, event) -> None:
-        value = self._valueFromMousePos(event.position().toPoint())
-        self.setValue(value)
-        self.sliderMoved.emit(value)
+        # setValue() émet aussi sliderMoved, car le curseur est enfoncé.
+        self.setValue(self._valueFromMousePos(event.position().toPoint()))
 
     def mousePressEvent(self, event):
         if self.isEnabled() and event.button() == Qt.MouseButton.LeftButton:

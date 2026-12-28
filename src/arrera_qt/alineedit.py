@@ -288,21 +288,16 @@ class ALineEdit(QLineEdit):
         self._focusCol = tokens.surfaceElevated
         self._borderCol = tokens.outline
 
-        palette = QPalette(app_palette)
-        for role, color in (
-            (QPalette.ColorRole.Base, transparent()),
-            (QPalette.ColorRole.Text, text_col if enabled else with_alpha(text_col, 100)),
-            (QPalette.ColorRole.PlaceholderText, with_alpha(text_col, 128 if enabled else 80)),
-            (QPalette.ColorRole.Highlight, app_palette.color(QPalette.ColorRole.Highlight)),
-            (
-                QPalette.ColorRole.HighlightedText,
-                app_palette.color(QPalette.ColorRole.HighlightedText),
-            ),
-        ):
-            palette.setColor(role, color)
-        # La comparaison évite une récursion par PaletteChange.
-        if palette != self.palette():
-            self.setPalette(palette)
+        # Ne fixe que les rôles propres au widget : les autres restent hérités, sinon Qt
+        # n'enverrait plus de PaletteChange lors d'un changement de thème.
+        palette = QPalette()
+        palette.setColor(QPalette.ColorRole.Base, transparent())
+        palette.setColor(
+            QPalette.ColorRole.PlaceholderText, with_alpha(text_col, 128 if enabled else 80)
+        )
+        if not enabled:
+            palette.setColor(QPalette.ColorRole.Text, with_alpha(text_col, 100))
+        self.setPalette(palette)
 
         for button in (self._clearBtn, self._eyeBtn):
             if button is not None:

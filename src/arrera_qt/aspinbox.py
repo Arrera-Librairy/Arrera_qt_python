@@ -8,7 +8,7 @@ from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QVariantAnimation
 from PySide6.QtGui import QColor, QPainter, QPalette, QPen
 from PySide6.QtWidgets import QAbstractButton, QAbstractSpinBox, QSpinBox
 
-from arrera_qt._qt import AProperty, blend_colors, with_alpha
+from arrera_qt._qt import AProperty, blend_colors, transparent, with_alpha
 from arrera_qt.arrera_theme import Arrera_Theme
 
 _BUTTON_SIZE = 28
@@ -108,7 +108,6 @@ class ASpinBox(QSpinBox):
         edit = self.lineEdit()
         edit.setFrame(False)
         edit.setAttribute(Qt.WidgetAttribute.WA_MacShowFocusRect, False)
-        edit.setStyleSheet("QLineEdit { background: transparent; border: none; }")
         edit.installEventFilter(self)
 
         self._minusBtn = StepperButton(StepperButton.Kind.Minus, self)
@@ -195,7 +194,10 @@ class ASpinBox(QSpinBox):
 
         edit = self.lineEdit()
         if edit is not None:
+            # Fond transparent par la palette : une feuille de style sur ce champ interne
+            # empêcherait Qt de transmettre les changements de thème à tout le QSpinBox.
             palette = QPalette(edit.palette())
+            palette.setColor(QPalette.ColorRole.Base, transparent())
             for role, color in (
                 (
                     QPalette.ColorRole.Text,

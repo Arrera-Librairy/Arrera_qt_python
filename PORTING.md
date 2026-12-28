@@ -44,10 +44,16 @@ La version Python est celle du C++ porté. Un correctif propre au Python ajoute 
 3. `APushButton.setBaseColor` n'a d'effet durable que pour Primary, Destructive et l'état coché.
 4. `ASearchBar` est déclarée comme étendant `QLineEdit` dans `test_ui.ui`, mais hérite de `QWidget`.
 5. Le QSS `opacity` des boutons de défilement d'`ATabBar` n'est pas pris en charge par Qt.
-6. `ALineEdit` et `ASpinBox` ne suivent pas un changement de thème à chaud : leur palette se fige et
-   ils ne reçoivent plus de `PaletteChange`. Reproduit tel quel ; tests marqués `xfail` stricts.
-7. `ASlider` émet `sliderMoved` deux fois par déplacement à la souris : `QSlider::setValue()` l'émet
-   déjà quand le curseur est enfoncé. Reproduit tel quel.
+
+## Corrections en avance sur le C++ v1.1.2
+
+Faites aussi dans le dépôt C++, mais absentes de la v1.1.2 figée dans `upstream/cpp` : à retirer de
+cette liste quand le sous-module pointera sur une version qui les contient.
+
+1. `ALineEdit` et `ASpinBox` suivent les changements de thème à chaud. `ALineEdit` ne fixe plus que
+   ses propres rôles de palette ; `ASpinBox` n'a plus de feuille de style sur son champ interne.
+2. `ASlider` n'émet plus `sliderMoved` qu'une fois par changement, et plus du tout si la valeur ne
+   change pas.
 
 ## Images de référence
 

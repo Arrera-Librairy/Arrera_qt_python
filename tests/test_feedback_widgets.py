@@ -85,8 +85,7 @@ def test_slider_mouse(orientation, inverted, start, end):
     QTest.mouseMove(slider, start)
     QTest.mouseMove(slider, start * 3 - end * 2)  # très au-delà du bord
     QTest.mouseRelease(slider, Left, pos=start)
-    # Double émission à chaque changement, comme en C++ (voir PORTING.md).
-    assert moved == [50, 50, 100, 100, 0, 0, 0]
+    assert moved == [50, 100, 0]  # une seule fois par changement
     assert (slider.value(), slider.isSliderDown()) == (0, False)
 
 

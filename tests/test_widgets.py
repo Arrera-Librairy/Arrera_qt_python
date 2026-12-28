@@ -6,7 +6,7 @@ import weakref
 import pytest
 import shiboken6
 from PySide6.QtCore import QEvent, QPoint, QSize, Qt
-from PySide6.QtGui import QColor, QIcon, QPalette, QPixmap
+from PySide6.QtGui import QColor, QCursor, QIcon, QPalette, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFrame, QLineEdit, QWidget
 
@@ -290,18 +290,7 @@ def test_invalid_enum_value_is_rejected():
 # --- Thème et durée de vie ---
 
 
-# Défaut du C++ reproduit tel quel : ALineEdit et ASpinBox figent leur palette et ne reçoivent
-# donc aucun PaletteChange quand le thème change (voir PORTING.md).
-keeps_old_theme = pytest.mark.xfail(strict=True, reason="défaut connu du C++ v1.1.2")
-
-
-@pytest.mark.parametrize(
-    "cls",
-    [
-        pytest.param(cls, marks=keeps_old_theme if cls in (ALineEdit, ASpinBox) else ())
-        for cls in WIDGETS
-    ],
-)
+@pytest.mark.parametrize("cls", WIDGETS)
 def test_live_theme_change(cls):
     theme = Arrera_Theme()
     theme.setThemeMode(Arrera_Theme.ThemeMode.Light)
@@ -312,6 +301,35 @@ def test_live_theme_change(cls):
     QApplication.processEvents()
     assert widget.palette().color(QPalette.ColorRole.WindowText) == QColor("#E8EDF2")
     window.grab()
+
+
+@pytest.mark.parametrize("cls", WIDGETS)
+@pytest.mark.parametrize("enabled", [True, False])
+def test_existing_widget_looks_new_after_theme_change(cls, enabled):
+    """Après chaque changement, un widget déjà affiché est identique à un widget neuf."""
+    # Un autre test a pu laisser le curseur là où la fenêtre s'ouvre : elle serait survolée.
+    QCursor.setPos(0, 0)
+
+    def make():
+        window = QWidget()
+        window.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        widget = cls(window)
+        widget.setGeometry(5, 5, 190, 90)
+        widget.setEnabled(enabled)
+        window.setFocus()
+        return show(window, QSize(200, 100))
+
+    theme = Arrera_Theme()
+    names = Arrera_Theme.availableThemes()
+    theme.setTheme(names[-1])
+    existing = make()
+    for mode in (Arrera_Theme.ThemeMode.Light, Arrera_Theme.ThemeMode.Dark):
+        theme.setThemeMode(mode)
+        for name in names:
+            theme.setTheme(name)
+            QApplication.processEvents()
+            fresh = make()
+            assert existing.grab().toImage() == fresh.grab().toImage(), (name, mode)
 
 
 def test_theme_change_updates_colors():
