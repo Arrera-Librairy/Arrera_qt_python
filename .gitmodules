@@ -1,0 +1,3 @@
+[submodule "upstream/cpp"]
+	path = upstream/cpp
+	url = https://github.com/Arrera-Librairy/Arrera_qt.git

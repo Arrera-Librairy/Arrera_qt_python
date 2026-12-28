@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arrera-qt"
+dynamic = ["version"]
+description = "Portage Python (PySide6) de la bibliothèque de widgets Arrera Qt"
+readme = "README.md"
+requires-python = ">=3.14,<3.16"
+dependencies = ["PySide6-Essentials>=6.12.0,<6.13"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "build"]
+
+[project.entry-points.pyinstaller40]
+hook-dirs = "arrera_qt._pyinstaller:get_hook_dirs"
+
+[tool.setuptools.dynamic]
+version = { attr = "arrera_qt.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
+
+[tool.setuptools.package-data]
+arrera_qt = ["theme/*.json", "py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+extend-exclude = ["upstream"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]

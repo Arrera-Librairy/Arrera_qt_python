@@ -1,0 +1,50 @@
+# Portage C++ → Python
+
+| | |
+|---|---|
+| Version C++ portée | `v1.1.2` (`778d4e7a72fb26502aec691c6a94196369d723e9`) |
+| Source | sous-module `upstream/cpp`, **lecture seule** |
+
+## Correspondance
+
+- `include/arrera_qt/<nom>.h` + `src/<nom>.cpp` → `src/arrera_qt/<nom>.py`
+- `theme/*.json` et `examples/test_ui.ui` : copies octet pour octet, vérifiées par `tests/test_upstream.py`
+- `blendColors` / `withAlpha` locaux à chaque `.cpp` → `src/arrera_qt/_qt.py`
+
+## Avancement
+
+- [x] Lot 0 : squelette, `_qt.py`, thèmes, CI
+- [ ] Lot 1 : `arrera_theme.py`
+- [ ] Lot 2 : AScrollBar, AScrollArea, AFrame, ALabel, APushButton, ALineEdit
+- [ ] Lot 3 : `examples/demo_chat.py`, puis validation sur macOS
+- [ ] Lot 4 : ASwitch, ACheckBox, ARadioButton, AComboBox, ASearchBar, ASpinBox
+- [ ] Lot 5 : ANavButton, AApplicationBar, ASettingRow, ASegmentedButton
+- [ ] Lot 6 : ASlider, AProgressBar, AToast, ATabWidget
+- [ ] Lot 7 : `gallery.py`, test uic, PyInstaller, documentation
+
+## Versions
+
+La version Python est celle du C++ porté. Un correctif propre au Python ajoute un suffixe :
+`1.1.2.post1`, `1.1.2.post2`, etc.
+
+## Écarts admis avec le C++
+
+- Enums en `enum.IntEnum`, transportées par des `Signal(object)`.
+- Toasts sans parent gardés en vie par une référence forte.
+- Thèmes lus dans le package, sans `.qrc`.
+
+## Défauts connus du C++ (non corrigés ici)
+
+1. `AApplicationBar` crée son layout, puis uic en crée un second : Qt avertit et ignore le second.
+2. `find_package(arrera_qt)` échoue après `cmake --install` avec Qt 6.12.1.
+3. `APushButton.setBaseColor` n'a d'effet durable que pour Primary, Destructive et l'état coché.
+4. `ASearchBar` est déclarée comme étendant `QLineEdit` dans `test_ui.ui`, mais hérite de `QWidget`.
+5. Le QSS `opacity` des boutons de défilement d'`ATabBar` n'est pas pris en charge par Qt.
+
+## Suivre une nouvelle version C++
+
+1. `git -C upstream/cpp fetch --tags`
+2. `git -C upstream/cpp diff v<ancienne>..v<nouvelle> -- include src theme examples`
+3. `git -C upstream/cpp checkout v<nouvelle>`
+4. Recopier les JSON et le `.ui`, porter les fichiers modifiés, régénérer les images de référence.
+5. Aligner `__version__` et ce fichier.

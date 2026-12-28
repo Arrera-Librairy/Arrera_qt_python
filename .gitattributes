@@ -1,0 +1,5 @@
+# Copies octet pour octet du dépôt C++ : aucune conversion de fin de ligne.
+*.json -text
+*.ui   -text
+*.png  binary
+*.ttf  binary
