@@ -1,21 +1,95 @@
 # Arrera Qt pour Python
 
-Portage Python (PySide6) de la bibliothèque de widgets [Arrera Qt](https://github.com/Arrera-Librairy/Arrera_qt).
+Widgets PySide6 pour les applications **Arrera Softwares**, au style inspiré de GTK4 (libadwaita) et de
+Material 3 Expressive, avec thèmes clairs et sombres changeables à chaud.
 
-Les 21 widgets de la version C++ 1.1.3 sont portés, avec trois widgets de chat en plus.
-Les écarts et défauts connus sont listés dans [PORTING.md](PORTING.md).
+C'est la version Python de la bibliothèque C++ [Arrera Qt](https://github.com/Arrera-Librairy/Arrera_qt)
+1.1.3 : les mêmes widgets et la même API, avec trois widgets de chat en plus.
 
-Prérequis : Python 3.14 ou 3.15 ; macOS 14 au minimum sur Mac.
+**Documentation complète : [docs.md](docs.md)**
 
 ## Installation
 
-Depuis un tag GitHub :
+Il faut Python 3.14 ou 3.15 et, sur Mac, macOS 14 au minimum. PySide6 s'installe tout seul.
 
 ```bash
 python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.3"
 ```
 
-La même ligne, sans `python -m pip install` ni guillemets, se place dans un `requirements.txt`.
+Dans un `requirements.txt` :
+
+```text
+arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.3
+```
+
+## Démarrage rapide
+
+```python
+import sys
+
+from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget
+
+from arrera_qt import ALabel, APushButton, Arrera_Theme, AToast
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setOrganizationName("Arrera Softwares")
+    app.setApplicationName("MonApp")
+
+    theme = Arrera_Theme()  # à créer après QApplication
+    theme.setTheme("bleu")
+    theme.setPersistenceEnabled(True)  # facultatif : retient le choix de l'utilisateur
+
+    window = QWidget()
+    layout = QVBoxLayout(window)
+    layout.addWidget(ALabel("Bienvenue", ALabel.Typography.Title))
+    button = APushButton("Continuer")
+    button.clicked.connect(
+        lambda: AToast.showToast(window, "Action validée !", AToast.Type.Success)
+    )
+    layout.addWidget(button)
+    window.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+## Widgets
+
+| Catégorie | Widget | Rôle |
+|---|---|---|
+| **Conteneurs** | [`AFrame`](docs.md#aframe) | Carte arrondie |
+| | [`AApplicationBar`](docs.md#aapplicationbar) | Barre latérale de navigation |
+| | [`AScrollArea`, `AScrollBar`](docs.md#ascrollarea-et-ascrollbar) | Zone et barres de défilement fines |
+| | [`ATabWidget`, `ATabBar`](docs.md#atabwidget) | Onglets animés |
+| **Boutons** | [`APushButton`](docs.md#apushbutton) | Bouton pilule, 5 variantes |
+| | [`ANavButton`](docs.md#anavbutton) | Bouton de navigation |
+| | [`ASegmentedButton`](docs.md#asegmentedbutton) | Sélecteur segmenté |
+| **Saisie** | [`ASearchBar`](docs.md#asearchbar) | Barre de recherche |
+| | [`ALineEdit`](docs.md#alineedit) | Champ de texte, mot de passe, erreur |
+| | [`AComboBox`](docs.md#acombobox) | Liste déroulante |
+| | [`ASpinBox`](docs.md#aspinbox) | Nombre avec boutons − et + |
+| | [`ASwitch`](docs.md#aswitch) | Interrupteur |
+| | [`ACheckBox`](docs.md#acheckbox), [`ARadioButton`](docs.md#aradiobutton) | Case à cocher, bouton radio |
+| **Affichage** | [`ASlider`](docs.md#aslider) | Curseur |
+| | [`AProgressBar`](docs.md#aprogressbar) | Progression |
+| | [`ALabel`](docs.md#alabel) | Texte typographié |
+| | [`ASettingRow`](docs.md#asettingrow) | Ligne de réglage |
+| | [`AToast`](docs.md#atoast) | Notification flottante |
+| **Chat** (Python seulement) | [`AChatView`](docs.md#achatview) | Conversation défilante |
+| | [`AChatBubble`](docs.md#achatbubble) | Message, avec Markdown |
+| | [`AChatInput`](docs.md#achatinput) | Saisie avec envoi et arrêt |
+
+## Exemples
+
+À lancer depuis une copie du dépôt :
+
+- `python examples/test_ui/main.py` : tous les widgets du C++, à partir de `test_ui.ui`. Le fichier est
+  relu à chaque lancement : modifiez-le dans Qt Designer, enregistrez, relancez.
+- `python examples/demo_chat.py` : les widgets de chat, avec des réponses simulées.
 
 ## Développement
 
@@ -26,78 +100,5 @@ QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest
 ```
 
 Si le dépôt C++ est présent à côté de celui-ci, dans un dossier `arrera_qt`, les tests vérifient aussi
-que les thèmes, le `.ui` et le numéro de version sont identiques.
-
-## Exemples
-
-GUI de test avec tous les widgets, construit à partir de `examples/test_ui/test_ui.ui` :
-
-```bash
-.venv/bin/python examples/test_ui/main.py
-```
-
-Le `.ui` est relu à chaque lancement : modifiez-le dans Qt Designer, enregistrez, relancez. Un test
-vérifie qu'il reste identique à celui du dépôt C++ ; il échouera tant que votre version en diffère.
-
-Démo de chat :
-
-```bash
-.venv/bin/python examples/demo_chat.py
-```
-
-## Widgets de chat
-
-`AChatView` (la conversation), `AChatBubble` (un message) et `AChatInput` (la saisie) n'existent que
-dans la version Python.
-
-```python
-from arrera_qt import AChatBubble, AChatInput, AChatView
-
-view = AChatView()
-saisie = AChatInput()
-saisie.setPlaceholderText("Votre message")
-
-
-def envoyer(texte):
-    view.addMessage(texte, AChatBubble.Sender.User, "Vous")
-    saisie.setBusy(True)  # le bouton devient « Arrêter »
-    bulle = view.addMessage("", AChatBubble.Sender.Assistant, "Assistant")  # affiche « … »
-    worker = MonAssistant(texte, saisie)
-    worker.morceau.connect(bulle.appendText)
-    worker.finished.connect(lambda: saisie.setBusy(False))
-    saisie.stopRequested.connect(worker.requestInterruption)
-    worker.start()
-
-
-saisie.sendRequested.connect(envoyer)
-```
-
-`MonAssistant(texte, parent)` est votre propre `QThread` : il interroge l'assistant, émet chaque
-morceau par un signal `morceau = Signal(str)` et s'arrête si `isInterruptionRequested()`.
-Après `view.clear()`, n'utilisez plus les anciennes bulles.
-
-Le Markdown est mis en forme dans les bulles de l'assistant, y compris pendant que la réponse arrive ;
-celles de l'utilisateur gardent le texte tel quel. `bulle.setMarkdownEnabled()` change ce choix et
-`bulle.text()` renvoie toujours le texte d'origine. Par prudence :
-
-- le HTML s'affiche comme du texte et les images deviennent des liens : rien n'est chargé tout seul
-  (une image sans texte descriptif n'apparaît pas) ;
-- un clic n'ouvre que les liens web et e-mail, et la vraie adresse s'affiche au survol ;
-- `bulle.setOpenExternalLinks(False)` empêche l'ouverture, pour gérer soi-même `linkActivated`.
-
-## Qt Designer
-
-Le plugin Designer reste dans le dépôt C++ (dossier `designer`) et sert aux deux langages.
-Il se compile avec la même version de Qt et le même compilateur que votre Qt Designer ; voir le
-[README C++](https://github.com/Arrera-Librairy/Arrera_qt#qt-designer).
-
-Un `.ui` se convertit ainsi :
-
-```bash
-pyside6-uic interface.ui -o ui_interface.py
-```
-
-## Threads
-
-Aucun widget n'est utilisable hors du thread principal. Faites tout travail long dans un `QThread`
-et renvoyez le résultat par un signal.
+que les thèmes, le `.ui` et le numéro de version sont identiques. Les écarts avec le C++ et les défauts
+connus sont listés dans [PORTING.md](PORTING.md).

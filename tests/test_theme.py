@@ -11,7 +11,7 @@ from PySide6.QtCore import QSettings, Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication, QWidget
 
-from arrera_qt import Arrera_Theme, ArreraThemeTokens
+from arrera_qt import Arrera_Theme, ArreraThemeTokens, ATabWidget
 
 Mode = Arrera_Theme.ThemeMode
 Role = QPalette.ColorRole
@@ -402,3 +402,14 @@ def test_restore_ignores_missing_theme_file(theme):
     theme.setPersistenceEnabled(True)
     assert theme.currentTheme() == "default"
     assert theme.tokens() == theme.darkTokens()
+
+
+def test_theme_created_after_widgets(qapp):
+    """Changer de style prévient les widgets existants : les tokens doivent déjà être lisibles."""
+    tabs = ATabWidget()
+    tabs.addTab(QWidget(), "Onglet")
+    tabs.show()
+    theme = Arrera_Theme()
+    theme.setTheme("bleu")
+    tabs.grab()
+    assert Arrera_Theme.currentTokens() == theme.tokens()

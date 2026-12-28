@@ -132,6 +132,8 @@ class Arrera_Theme(QObject):
         self._currentThemeName = "default"
         self._persistenceEnabled = False
         self._settingsGroup = "ArreraTheme"
+        # Lus par les widgets déjà créés dès le changement de style, avant applyTheme().
+        self._activeTokens = self.tokensForPalette(QApplication.palette())
         super().__init__(parent)
 
         if Arrera_Theme._instance is None:
