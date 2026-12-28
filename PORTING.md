@@ -16,8 +16,8 @@
 - [x] Lot 0 : squelette, `_qt.py`, thèmes, CI
 - [x] Lot 1 : `arrera_theme.py`
 - [x] Lot 2 : AScrollBar, AScrollArea, AFrame, ALabel, APushButton, ALineEdit
-- [ ] Lot 3 : `examples/demo_chat.py` écrit ; **validation sur macOS en attente**
-- [ ] Lot 4 : ASwitch, ACheckBox, ARadioButton, AComboBox, ASearchBar, ASpinBox
+- [x] Lot 3 : `examples/demo_chat.py`
+- [x] Lot 4 : ASwitch, ACheckBox, ARadioButton, AComboBox, ASearchBar, ASpinBox
 - [ ] Lot 5 : ANavButton, AApplicationBar, ASettingRow, ASegmentedButton
 - [ ] Lot 6 : ASlider, AProgressBar, AToast, ATabWidget
 - [ ] Lot 7 : `gallery.py`, test uic, PyInstaller, documentation
@@ -43,9 +43,8 @@ La version Python est celle du C++ porté. Un correctif propre au Python ajoute 
 3. `APushButton.setBaseColor` n'a d'effet durable que pour Primary, Destructive et l'état coché.
 4. `ASearchBar` est déclarée comme étendant `QLineEdit` dans `test_ui.ui`, mais hérite de `QWidget`.
 5. Le QSS `opacity` des boutons de défilement d'`ATabBar` n'est pas pris en charge par Qt.
-
-6. `ALineEdit` ne suit pas un changement de thème à chaud : il fige toute sa palette et ne reçoit
-   plus de `PaletteChange`. Reproduit tel quel ; test marqué `xfail` strict.
+6. `ALineEdit` et `ASpinBox` ne suivent pas un changement de thème à chaud : leur palette se fige et
+   ils ne reçoivent plus de `PaletteChange`. Reproduit tel quel ; tests marqués `xfail` stricts.
 
 ## Images de référence
 

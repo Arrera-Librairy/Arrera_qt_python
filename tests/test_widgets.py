@@ -1,4 +1,4 @@
-"""API et comportement des widgets du lot 2."""
+"""API commune à tous les widgets, et comportement de ceux du lot 2."""
 
 import gc
 import weakref
@@ -12,20 +12,39 @@ from PySide6.QtWidgets import QApplication, QFrame, QLineEdit, QWidget
 
 import arrera_qt
 from arrera_qt import (
+    ACheckBox,
+    AComboBox,
     AFrame,
     ALabel,
     ALineEdit,
     APushButton,
+    ARadioButton,
     Arrera_Theme,
     AScrollArea,
     AScrollBar,
+    ASearchBar,
+    ASpinBox,
+    ASwitch,
 )
 
 pytestmark = pytest.mark.usefixtures("qapp")
 
 Left = Qt.MouseButton.LeftButton
 Echo = QLineEdit.EchoMode
-WIDGETS = [AScrollBar, AScrollArea, AFrame, ALabel, APushButton, ALineEdit]
+WIDGETS = [
+    AScrollBar,
+    AScrollArea,
+    AFrame,
+    ALabel,
+    APushButton,
+    ALineEdit,
+    ASwitch,
+    ACheckBox,
+    ARadioButton,
+    AComboBox,
+    ASearchBar,
+    ASpinBox,
+]
 
 
 def record(signal):
@@ -57,6 +76,15 @@ API = {
     ALineEdit: "echoMode setEchoMode isClearButtonEnabled setClearButtonEnabled "
     "isPasswordToggleEnabled setPasswordToggleEnabled hasError setError cornerRadius "
     "setCornerRadius lineEdit sizeHint minimumSizeHint errorChanged",
+    ASwitch: "activeColor setActiveColor resetActiveColor sizeHint minimumSizeHint",
+    ACheckBox: "sizeHint minimumSizeHint",
+    ARadioButton: "sizeHint minimumSizeHint",
+    AComboBox: "cornerRadius setCornerRadius showPopup hidePopup sizeHint minimumSizeHint",
+    ASearchBar: "text setText placeholderText setPlaceholderText isClearButtonEnabled "
+    "setClearButtonEnabled isSearchIconVisible setSearchIconVisible searchIcon setSearchIcon "
+    "backgroundColor setBackgroundColor resetBackgroundColor lineEdit sizeHint minimumSizeHint "
+    "clear selectAll textChanged textEdited returnPressed searchRequested cleared",
+    ASpinBox: "cornerRadius setCornerRadius sizeHint minimumSizeHint cornerRadiusChanged",
 }
 
 
@@ -148,6 +176,8 @@ def test_parent_given_twice():
         (ALabel, "typography", "setTypography", 2, 0),
         (APushButton, "variant", "setVariant", 0, 4),
         (APushButton, "cornerRadius", "setCornerRadius", -1, 9),
+        (ASpinBox, "cornerRadius", "setCornerRadius", 12, 5),
+        (ASearchBar, "text", "setText", "", "abc"),
     ],
 )
 def test_notified_property(cls, name, setter, default, value):
@@ -176,6 +206,8 @@ def test_notified_property(cls, name, setter, default, value):
             "setPasswordToggleEnabled",
             True,
         ),
+        (ASearchBar, "clearButtonEnabled", "isClearButtonEnabled", "setClearButtonEnabled", True),
+        (ASearchBar, "searchIconVisible", "isSearchIconVisible", "setSearchIconVisible", True),
     ],
 )
 def test_boolean_property(cls, name, getter, setter, default):
@@ -201,13 +233,17 @@ def test_invalid_enum_value_is_rejected():
 # --- Thème et durée de vie ---
 
 
-# Défaut du C++ reproduit tel quel : ALineEdit fige toute sa palette et ne reçoit donc
-# aucun PaletteChange quand le thème change (voir PORTING.md).
-line_edit_keeps_old_theme = pytest.mark.xfail(strict=True, reason="défaut connu du C++ v1.1.2")
+# Défaut du C++ reproduit tel quel : ALineEdit et ASpinBox figent leur palette et ne reçoivent
+# donc aucun PaletteChange quand le thème change (voir PORTING.md).
+keeps_old_theme = pytest.mark.xfail(strict=True, reason="défaut connu du C++ v1.1.2")
 
 
 @pytest.mark.parametrize(
-    "cls", [*WIDGETS[:-1], pytest.param(ALineEdit, marks=line_edit_keeps_old_theme)]
+    "cls",
+    [
+        pytest.param(cls, marks=keeps_old_theme if cls in (ALineEdit, ASpinBox) else ())
+        for cls in WIDGETS
+    ],
 )
 def test_live_theme_change(cls):
     theme = Arrera_Theme()

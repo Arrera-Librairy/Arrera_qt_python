@@ -2,6 +2,7 @@
 // Usage : golden <theme.json> <police.ttf> <dossier de sortie>
 // Chaque scène DOIT avoir son équivalent, de même nom, dans tests/golden_scenes.py.
 #include <QApplication>
+#include <QAbstractItemView>
 #include <QCursor>
 #include <QEnterEvent>
 #include <QFileInfo>
@@ -12,13 +13,19 @@
 #include <cstdio>
 #include <functional>
 
+#include "arrera_qt/acheckbox.h"
+#include "arrera_qt/acombobox.h"
 #include "arrera_qt/aframe.h"
 #include "arrera_qt/alabel.h"
 #include "arrera_qt/alineedit.h"
 #include "arrera_qt/apushbutton.h"
+#include "arrera_qt/aradiobutton.h"
 #include "arrera_qt/arrera_theme.h"
 #include "arrera_qt/ascrollarea.h"
 #include "arrera_qt/ascrollbar.h"
+#include "arrera_qt/asearchbar.h"
+#include "arrera_qt/aspinbox.h"
+#include "arrera_qt/aswitch.h"
 
 namespace {
 QString outputDir;
@@ -26,6 +33,7 @@ QString schemeName;
 int failures = 0;
 
 using Setup = std::function<void()>;
+using Target = std::function<QWidget *()>;
 
 void hover(QWidget *w)
 {
@@ -44,7 +52,8 @@ void press(QWidget *w)
     QApplication::sendEvent(w, &event);
 }
 
-void render(const QString &name, QWidget *widget, QSize size = QSize(), const Setup &state = {})
+void render(const QString &name, QWidget *widget, QSize size = QSize(), const Setup &state = {},
+            const Target &target = {})
 {
     QWidget host;
     host.setFocusPolicy(Qt::StrongFocus);
@@ -64,7 +73,8 @@ void render(const QString &name, QWidget *widget, QSize size = QSize(), const Se
     }
     QApplication::processEvents();
     const QString path = QStringLiteral("%1/%2_%3.png").arg(outputDir, name, schemeName);
-    if (!host.grab().toImage().save(path)) {
+    QWidget *grabbed = target ? target() : &host;
+    if (!grabbed->grab().toImage().save(path)) {
         std::fprintf(stderr, "echec : %s\n", qPrintable(path));
         ++failures;
     }
@@ -237,6 +247,160 @@ void lineEdits()
     w->setFocus();
     render("lineedit_selection", w, {}, [w] { w->setFocus(); w->selectAll(); });
 }
+
+// États communs aux interrupteurs, cases et boutons radio.
+template <typename T>
+void toggles(const QString &base)
+{
+    auto make = [](bool checked) {
+        auto *w = new T(QStringLiteral("Option"));
+        w->setChecked(checked);
+        return w;
+    };
+    for (const bool checked : {false, true}) {
+        const QString name = base + (checked ? "_on" : "_off");
+        render(name, make(checked));
+        auto *w = make(checked);
+        render(name + "_hover", w, {}, [w] { hover(w); });
+        w = make(checked);
+        render(name + "_pressed", w, {}, [w] { press(w); });
+        w = make(checked);
+        render(name + "_focus", w, {}, [w] { w->setFocus(Qt::TabFocusReason); });
+        w = make(checked);
+        w->setEnabled(false);
+        render(name + "_disabled", w);
+    }
+    auto *w = new T;
+    w->setChecked(true);
+    render(base + "_no_text", w);
+    render(base + "_tall", make(true), QSize(130, 51));
+}
+
+void switchesAndBoxes()
+{
+    toggles<ASwitch>("switch");
+    toggles<ACheckBox>("checkbox");
+    toggles<ARadioButton>("radio");
+
+    auto *s = new ASwitch(QStringLiteral("Couleur"));
+    s->setActiveColor(QColor(20, 140, 90));
+    s->setChecked(true);
+    render("switch_active_color", s);
+    for (const bool enabled : {true, false}) {
+        auto *w = new ACheckBox(QStringLiteral("Partiel"));
+        w->setTristate(true);
+        w->setCheckState(Qt::PartiallyChecked);
+        w->setEnabled(enabled);
+        render(enabled ? "checkbox_partial" : "checkbox_partial_disabled", w);
+    }
+}
+
+void comboBoxes()
+{
+    auto make = [] {
+        auto *w = new AComboBox;
+        w->addItems({QStringLiteral("Premier"), QStringLiteral("Deuxième choix"), QStringLiteral("Trois")});
+        return w;
+    };
+    render("combobox", make());
+    render("combobox_empty", new AComboBox);
+    auto *w = make();
+    render("combobox_hover", w, {}, [w] { hover(w); });
+    w = make();
+    render("combobox_focus", w, {}, [w] { w->setFocus(Qt::TabFocusReason); });
+    w = make();
+    w->setEnabled(false);
+    render("combobox_disabled", w);
+    w = make();
+    w->setCornerRadius(3);
+    w->setCurrentIndex(1);
+    render("combobox_radius_elided", w, QSize(110, 47));
+    for (const bool enabled : {true, false}) {
+        w = new AComboBox;
+        w->addItem(sampleIcon(), QStringLiteral("Icône"));
+        w->setEnabled(enabled);
+        render(enabled ? "combobox_icon" : "combobox_icon_disabled", w);
+    }
+    w = make();
+    render("combobox_open", w, {}, [w] { w->showPopup(); });
+    w = make();
+    w->setCurrentIndex(1);
+    render("combobox_popup", w, {}, [w] { w->showPopup(); }, [w] { return w->view()->window(); });
+}
+
+void searchBars()
+{
+    auto make = [](const QString &text = QStringLiteral("Bonjour")) {
+        auto *w = new ASearchBar;
+        w->setPlaceholderText(QStringLiteral("Rechercher"));
+        w->setText(text);
+        return w;
+    };
+    render("searchbar", make());
+    render("searchbar_placeholder", make(QString()));
+    auto *w = make();
+    render("searchbar_hover", w, {}, [w] { hover(w); });
+    w = make();
+    render("searchbar_focus", w, {}, [w] { w->setFocus(); });
+    w = make();
+    w->setEnabled(false);
+    render("searchbar_disabled", w);
+    w = make(QString());
+    w->setEnabled(false);
+    render("searchbar_disabled_placeholder", w);
+    w = make();
+    render("searchbar_clear_hover", w, {}, [w] { hover(visibleAction(w)); });
+    w = make();
+    render("searchbar_clear_pressed", w, {}, [w] { press(visibleAction(w)); });
+    w = make(QString());
+    render("searchbar_text_after_show", w, {}, [w] { w->setText(QStringLiteral("Bonjour")); });
+    w = make();
+    w->setClearButtonEnabled(false);
+    w->setSearchIconVisible(false);
+    render("searchbar_bare", w);
+    for (const bool enabled : {true, false}) {
+        w = make();
+        w->setSearchIcon(sampleIcon());
+        w->setEnabled(enabled);
+        render(enabled ? "searchbar_icon" : "searchbar_icon_disabled", w);
+    }
+    w = make();
+    w->setBackgroundColor(QColor(20, 140, 90, 120));
+    render("searchbar_background", w, QSize(200, 60));
+}
+
+void spinBoxes()
+{
+    auto make = [](int value = 42) {
+        auto *w = new ASpinBox;
+        w->setRange(0, 100);
+        w->setValue(value);
+        return w;
+    };
+    auto button = [](QWidget *w, int index) { return w->findChildren<QAbstractButton *>().at(index); };
+    render("spinbox", make());
+    render("spinbox_min", make(0));
+    render("spinbox_max", make(100));
+    auto *w = make();
+    render("spinbox_hover", w, {}, [w] { hover(w); });
+    w = make();
+    render("spinbox_focus", w, {}, [w] { w->setFocus(); });
+    w = make();
+    w->setEnabled(false);
+    render("spinbox_disabled", w);
+    w = make();
+    w->setReadOnly(true);
+    render("spinbox_readonly", w);
+    w = make();
+    render("spinbox_minus_hover", w, {}, [=] { hover(button(w, 0)); });
+    w = make();
+    render("spinbox_plus_pressed", w, {}, [=] { press(button(w, 1)); });
+    w = make();
+    w->setCornerRadius(30);
+    w->setPrefix(QStringLiteral("~ "));
+    w->setSuffix(QStringLiteral(" px"));
+    render("spinbox_radius_affixes", w, QSize(190, 51));
+}
 } // namespace
 
 int main(int argc, char *argv[])
@@ -275,6 +439,10 @@ int main(int argc, char *argv[])
         labels();
         buttons();
         lineEdits();
+        switchesAndBoxes();
+        comboBoxes();
+        searchBars();
+        spinBoxes();
     }
     return failures ? 1 : 0;
 }

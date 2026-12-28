@@ -29,6 +29,15 @@ def wait_for_reply(window):
     QApplication.processEvents()
 
 
+def wait_for_layout(bar, previous_maximum):
+    """La mise en page est différée, d'une durée variable selon la charge de la machine."""
+    for _ in range(500):
+        if bar.maximum() > previous_maximum:
+            break
+        QTest.qWait(5)
+    assert bar.maximum() > previous_maximum
+
+
 def test_send_and_reply(window):
     QTest.keyClicks(window._input, "Salut")
     QTest.keyClick(window._input, Qt.Key.Key_Return)
@@ -52,11 +61,12 @@ def test_empty_message_shows_error(window):
 def test_scroll_follows_unless_user_scrolled_up(window):
     bar = window._scroll.verticalScrollBar()
     QTest.mouseClick(window._fill_button, Qt.MouseButton.LeftButton)
-    QTest.qWait(50)
+    wait_for_layout(bar, 0)
     assert bar.value() == bar.maximum() > 0
     bar.setValue(100)
+    previous_maximum = bar.maximum()
     window.add_message("nouveau", from_user=False)
-    QTest.qWait(50)
+    wait_for_layout(bar, previous_maximum)
     assert bar.value() == 100
 
 

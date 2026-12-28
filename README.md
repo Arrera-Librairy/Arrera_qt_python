@@ -3,7 +3,8 @@
 Portage Python (PySide6) de la bibliothèque de widgets [Arrera Qt](https://github.com/Arrera-Librairy/Arrera_qt).
 
 > **Portage en cours.** Disponibles : `Arrera_Theme`, `AScrollBar`, `AScrollArea`, `AFrame`, `ALabel`,
-> `APushButton` et `ALineEdit`.
+> `APushButton`, `ALineEdit`, `ASwitch`, `ACheckBox`, `ARadioButton`, `AComboBox`, `ASearchBar` et
+> `ASpinBox`.
 > L'avancement est suivi dans [PORTING.md](PORTING.md).
 
 Prérequis : Python 3.14 ou 3.15 ; macOS 14 au minimum sur Mac.

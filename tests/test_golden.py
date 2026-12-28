@@ -80,6 +80,15 @@ def test_difference_detects_changes():
         ("button_flat", ["hover", "pressed", "focus", "disabled", "checked"]),
         ("button_destructive", ["hover", "pressed", "focus", "disabled", "base_color"]),
         ("lineedit", ["hover", "focus", "error", "disabled", "clear", "clear_hover", "password"]),
+        ("switch_off", ["hover", "pressed", "focus", "disabled"]),
+        ("switch_on", ["hover", "pressed", "focus", "disabled"]),
+        ("checkbox_off", ["hover", "pressed", "focus", "disabled"]),
+        ("checkbox_on", ["hover", "pressed", "focus", "disabled"]),
+        ("radio_off", ["hover", "pressed", "focus", "disabled"]),
+        ("radio_on", ["hover", "pressed", "focus", "disabled"]),
+        ("combobox", ["hover", "focus", "disabled", "open", "popup", "icon"]),
+        ("searchbar", ["hover", "focus", "disabled", "clear_hover", "clear_pressed", "bare"]),
+        ("spinbox", ["min", "max", "hover", "focus", "disabled", "minus_hover", "plus_pressed"]),
     ],
 )
 def test_references_show_distinct_states(scene, states, scheme):

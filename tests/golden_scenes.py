@@ -6,9 +6,24 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QEnterEvent, QIcon, QImage, QMouseEvent, QPixmap
 from PySide6.QtWidgets import QAbstractButton, QApplication, QLineEdit, QWidget
 
-from arrera_qt import AFrame, ALabel, ALineEdit, APushButton, AScrollArea, AScrollBar
+from arrera_qt import (
+    ACheckBox,
+    AComboBox,
+    AFrame,
+    ALabel,
+    ALineEdit,
+    APushButton,
+    ARadioButton,
+    AScrollArea,
+    AScrollBar,
+    ASearchBar,
+    ASpinBox,
+    ASwitch,
+)
 
-Scene = tuple[str, QWidget, QSize | None, Callable[[], None] | None]
+# (nom, widget, taille ou sizeHint, mise en état). Si la mise en état renvoie un QWidget,
+# c'est lui qui est capturé, au lieu de la fenêtre hôte.
+Scene = tuple[str, QWidget, QSize | None, Callable[[], object] | None]
 
 
 def hover(widget: QWidget) -> None:
@@ -32,7 +47,7 @@ def press(widget: QWidget) -> None:
     QApplication.sendEvent(widget, event)
 
 
-def render(widget: QWidget, size: QSize | None, state: Callable[[], None] | None) -> QImage:
+def render(widget: QWidget, size: QSize | None, state: Callable[[], object] | None) -> QImage:
     host = QWidget()
     host.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
     widget.setParent(host)
@@ -44,10 +59,9 @@ def render(widget: QWidget, size: QSize | None, state: Callable[[], None] | None
     host.show()
     host.activateWindow()
     QApplication.processEvents()
-    if state:
-        state()
+    target = state() if state else None
     QApplication.processEvents()
-    return host.grab().toImage()
+    return (target if isinstance(target, QWidget) else host).grab().toImage()
 
 
 def sample_icon() -> QIcon:
@@ -159,9 +173,6 @@ def line_edits() -> Iterator[Scene]:
         w.setText(text)
         return w
 
-    def visible_action(w):
-        return next(b for b in w.findChildren(QAbstractButton) if b.isVisible())
-
     yield "lineedit", make(), None, None
     yield "lineedit_placeholder", make(""), None, None
     w = make()
@@ -201,6 +212,170 @@ def line_edits() -> Iterator[Scene]:
     yield "lineedit_selection", w, None, lambda w=w: (w.setFocus(), w.selectAll())
 
 
+def visible_action(widget: QWidget) -> QAbstractButton:
+    return next(b for b in widget.findChildren(QAbstractButton) if b.isVisible())
+
+
+def toggles(cls, base: str) -> Iterator[Scene]:
+    def make(checked):
+        w = cls("Option")
+        w.setChecked(checked)
+        return w
+
+    for checked in (False, True):
+        name = f"{base}_{'on' if checked else 'off'}"
+        yield name, make(checked), None, None
+        w = make(checked)
+        yield f"{name}_hover", w, None, lambda w=w: hover(w)
+        w = make(checked)
+        yield f"{name}_pressed", w, None, lambda w=w: press(w)
+        w = make(checked)
+        yield f"{name}_focus", w, None, lambda w=w: w.setFocus(Qt.FocusReason.TabFocusReason)
+        w = make(checked)
+        w.setEnabled(False)
+        yield f"{name}_disabled", w, None, None
+    w = cls()
+    w.setChecked(True)
+    yield f"{base}_no_text", w, None, None
+    yield f"{base}_tall", make(True), QSize(130, 51), None
+
+
+def switches_and_boxes() -> Iterator[Scene]:
+    yield from toggles(ASwitch, "switch")
+    yield from toggles(ACheckBox, "checkbox")
+    yield from toggles(ARadioButton, "radio")
+
+    s = ASwitch("Couleur")
+    s.setActiveColor(QColor(20, 140, 90))
+    s.setChecked(True)
+    yield "switch_active_color", s, None, None
+    for enabled in (True, False):
+        w = ACheckBox("Partiel")
+        w.setTristate(True)
+        w.setCheckState(Qt.CheckState.PartiallyChecked)
+        w.setEnabled(enabled)
+        yield f"checkbox_partial{'' if enabled else '_disabled'}", w, None, None
+
+
+def combo_boxes() -> Iterator[Scene]:
+    def make():
+        w = AComboBox()
+        w.addItems(["Premier", "Deuxième choix", "Trois"])
+        return w
+
+    def open_popup(w):
+        w.showPopup()
+        return w.view().window()
+
+    yield "combobox", make(), None, None
+    yield "combobox_empty", AComboBox(), None, None
+    w = make()
+    yield "combobox_hover", w, None, lambda w=w: hover(w)
+    w = make()
+    yield "combobox_focus", w, None, lambda w=w: w.setFocus(Qt.FocusReason.TabFocusReason)
+    w = make()
+    w.setEnabled(False)
+    yield "combobox_disabled", w, None, None
+    w = make()
+    w.setCornerRadius(3)
+    w.setCurrentIndex(1)
+    yield "combobox_radius_elided", w, QSize(110, 47), None
+    for enabled in (True, False):
+        w = AComboBox()
+        w.addItem(sample_icon(), "Icône")
+        w.setEnabled(enabled)
+        yield f"combobox_icon{'' if enabled else '_disabled'}", w, None, None
+    w = make()
+    yield "combobox_open", w, None, lambda w=w: w.showPopup()
+    w = make()
+    w.setCurrentIndex(1)
+    yield "combobox_popup", w, None, lambda w=w: open_popup(w)
+
+
+def search_bars() -> Iterator[Scene]:
+    def make(text="Bonjour"):
+        w = ASearchBar()
+        w.setPlaceholderText("Rechercher")
+        w.setText(text)
+        return w
+
+    yield "searchbar", make(), None, None
+    yield "searchbar_placeholder", make(""), None, None
+    w = make()
+    yield "searchbar_hover", w, None, lambda w=w: hover(w)
+    w = make()
+    yield "searchbar_focus", w, None, lambda w=w: w.setFocus()
+    w = make()
+    w.setEnabled(False)
+    yield "searchbar_disabled", w, None, None
+    w = make("")
+    w.setEnabled(False)
+    yield "searchbar_disabled_placeholder", w, None, None
+    w = make()
+    yield "searchbar_clear_hover", w, None, lambda w=w: hover(visible_action(w))
+    w = make()
+    yield "searchbar_clear_pressed", w, None, lambda w=w: press(visible_action(w))
+    w = make("")
+    yield "searchbar_text_after_show", w, None, lambda w=w: w.setText("Bonjour")
+    w = make()
+    w.setClearButtonEnabled(False)
+    w.setSearchIconVisible(False)
+    yield "searchbar_bare", w, None, None
+    for enabled in (True, False):
+        w = make()
+        w.setSearchIcon(sample_icon())
+        w.setEnabled(enabled)
+        yield f"searchbar_icon{'' if enabled else '_disabled'}", w, None, None
+    w = make()
+    w.setBackgroundColor(QColor(20, 140, 90, 120))
+    yield "searchbar_background", w, QSize(200, 60), None
+
+
+def spin_boxes() -> Iterator[Scene]:
+    def make(value=42):
+        w = ASpinBox()
+        w.setRange(0, 100)
+        w.setValue(value)
+        return w
+
+    def button(w, index):
+        return w.findChildren(QAbstractButton)[index]
+
+    yield "spinbox", make(), None, None
+    yield "spinbox_min", make(0), None, None
+    yield "spinbox_max", make(100), None, None
+    w = make()
+    yield "spinbox_hover", w, None, lambda w=w: hover(w)
+    w = make()
+    yield "spinbox_focus", w, None, lambda w=w: w.setFocus()
+    w = make()
+    w.setEnabled(False)
+    yield "spinbox_disabled", w, None, None
+    w = make()
+    w.setReadOnly(True)
+    yield "spinbox_readonly", w, None, None
+    w = make()
+    yield "spinbox_minus_hover", w, None, lambda w=w: hover(button(w, 0))
+    w = make()
+    yield "spinbox_plus_pressed", w, None, lambda w=w: press(button(w, 1))
+    w = make()
+    w.setCornerRadius(30)
+    w.setPrefix("~ ")
+    w.setSuffix(" px")
+    yield "spinbox_radius_affixes", w, QSize(190, 51), None
+
+
 def all_scenes() -> Iterator[Scene]:
-    for group in (scroll_bars, scroll_areas, frames, labels, buttons, line_edits):
+    for group in (
+        scroll_bars,
+        scroll_areas,
+        frames,
+        labels,
+        buttons,
+        line_edits,
+        switches_and_boxes,
+        combo_boxes,
+        search_bars,
+        spin_boxes,
+    ):
         yield from group()
