@@ -92,6 +92,7 @@ def test_bubble_side():
 def test_bubble_append_text():
     bubble = show(AChatBubble(), QSize(400, 60))
     changes = record(bubble.textChanged)
+    bubble.setMarkdownEnabled(False)
     waiting = card(bubble).width()
     assert waiting > 28  # place réservée aux « … »
     bubble.appendText("Bon")

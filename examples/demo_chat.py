@@ -27,7 +27,27 @@ WORD_INTERVAL_MS = 35
 REPLIES = (
     "Bonjour ! Je suis une réponse simulée : mes mots arrivent un par un, comme avec un vrai "
     "assistant. Essaie de faire défiler la conversation ou de changer de thème en même temps.",
-    "Bien reçu.",
+    """## Une réponse en Markdown
+
+Du **gras**, de l'*italique*, du `code` et un [lien](https://github.com/Arrera-Librairy/Arrera_qt).
+
+1. Une liste numérotée
+2. avec deux éléments
+   - et un sous-élément
+
+```python
+def bonjour(nom):
+    if nom:
+        print(f"Bonjour {nom} !")
+```
+
+| Widget | Rôle |
+|---|---|
+| AChatView | La conversation |
+| AChatInput | La saisie |
+
+> Une citation pour finir.
+""",
     "Voici un texte plus long pour vérifier les retours à la ligne et le défilement automatique. "
     "La bulle s'agrandit au fur et à mesure et la fenêtre suit le dernier message. Si tu remontes "
     "dans la conversation, elle ne doit pas te ramener en bas toute seule.\n\n"

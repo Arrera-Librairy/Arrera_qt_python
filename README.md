@@ -63,8 +63,17 @@ saisie.sendRequested.connect(envoyer)
 ```
 
 `MonAssistant(texte, parent)` est votre propre `QThread` : il interroge l'assistant, émet chaque
-morceau par un signal `morceau = Signal(str)` et s'arrête si `isInterruptionRequested()`. Le texte est affiché tel quel, sans mise en forme
-Markdown. Après `view.clear()`, n'utilisez plus les anciennes bulles.
+morceau par un signal `morceau = Signal(str)` et s'arrête si `isInterruptionRequested()`.
+Après `view.clear()`, n'utilisez plus les anciennes bulles.
+
+Le Markdown est mis en forme dans les bulles de l'assistant, y compris pendant que la réponse arrive ;
+celles de l'utilisateur gardent le texte tel quel. `bulle.setMarkdownEnabled()` change ce choix et
+`bulle.text()` renvoie toujours le texte d'origine. Par prudence :
+
+- le HTML s'affiche comme du texte et les images deviennent des liens : rien n'est chargé tout seul
+  (une image sans texte descriptif n'apparaît pas) ;
+- un clic n'ouvre que les liens web et e-mail, et la vraie adresse s'affiche au survol ;
+- `bulle.setOpenExternalLinks(False)` empêche l'ouverture, pour gérer soi-même `linkActivated`.
 
 ## Qt Designer
 

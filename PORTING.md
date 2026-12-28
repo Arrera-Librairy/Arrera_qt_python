@@ -64,7 +64,7 @@ Les images `combobox_popup*` et `tabs_menu_{light,dark}` viennent donc du C++ co
 
 `AChatBubble`, `AChatView` et `AChatInput` n'existent pas en C++ : ils ont été écrits ici, sans images
 de référence. S'ils sont portés un jour en C++, le comportement à suivre est celui de
-`tests/test_chat_widgets.py`.
+`tests/test_chat_widgets.py` et `tests/test_chat_markdown.py`.
 
 ## Images de référence
 

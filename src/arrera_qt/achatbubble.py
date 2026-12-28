@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import math
+import time
 from enum import IntEnum
 
-from PySide6.QtCore import QEvent, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QPalette, QTextCursor
-from PySide6.QtWidgets import QFrame, QSizePolicy, QTextEdit, QWidget
+from PySide6.QtCore import QEvent, QMimeData, QSize, Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QColor, QDesktopServices, QImage, QPalette, QTextCursor
+from PySide6.QtWidgets import QFrame, QSizePolicy, QTextBrowser, QWidget
 
+from arrera_qt._markdown import render_markdown
 from arrera_qt._qt import AProperty, blend_colors, match_overload, transparent, with_alpha
 from arrera_qt.aframe import AFrame
 from arrera_qt.alabel import ALabel
@@ -20,19 +22,26 @@ _PADDING_BOTTOM = 12  # l'ombre de la carte prend 2 px en bas
 _AUTHOR_GAP = 4
 _OPPOSITE_MARGIN = 40  # vide minimal du côté opposé, pour distinguer les deux interlocuteurs
 _MIN_TEXT_WIDTH = 40
+_WEB_SCHEMES = ("http", "https", "mailto")
+# Pendant une longue réponse, le Markdown est relu en entier à chaque affichage : au-delà de cette
+# durée, on espace les affichages pour y passer au plus un quart du temps.
+_FAST_RENDER_MS = 6.0
 
 
-class _BubbleText(QTextEdit):
+class _BubbleText(QTextBrowser):
     """Texte sélectionnable, sans cadre ni défilement ; coupe aussi les mots trop longs."""
 
     def __init__(self, parent: QWidget):
         super().__init__(parent)
-        self.setReadOnly(True)
-        self.setAcceptRichText(False)
+        self.setOpenLinks(False)
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+            | Qt.TextInteractionFlag.LinksAccessibleByMouse
+        )
+        self.highlighted.connect(self._onLinkHovered)
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)  # nécessaire pour copier au clavier
         self.document().setDocumentMargin(0)
         self.viewport().setAutoFillBackground(False)
@@ -57,6 +66,23 @@ class _BubbleText(QTextEdit):
         document.setTextWidth(previous)
         return QSize(width, height)
 
+    def _onLinkHovered(self, url: QUrl) -> None:
+        # Le texte d'un lien peut annoncer une autre adresse que la vraie.
+        self.viewport().setToolTip(url.toString())
+
+    def loadResource(self, _type, _url):
+        # Une réponse ne doit pas faire lire de fichier. Il faut renvoyer une vraie image : sans
+        # résultat, QTextDocument lirait lui-même le fichier local.
+        image = QImage(1, 1, QImage.Format.Format_ARGB32)
+        image.fill(Qt.GlobalColor.transparent)
+        return image
+
+    def createMimeDataFromSelection(self) -> QMimeData:
+        # Texte seul : les couleurs du thème n'ont rien à faire dans un autre document.
+        data = QMimeData()
+        data.setText(self.textCursor().selection().toPlainText())
+        return data
+
     def wheelEvent(self, event):
         event.ignore()  # la molette fait défiler la conversation
 
@@ -66,6 +92,9 @@ class AChatBubble(QWidget):
 
     La bulle se place à droite pour User et à gauche pour Assistant. Une bulle Assistant vide
     affiche « … » en attendant le premier appendText().
+
+    Le Markdown est mis en forme chez Assistant et laissé tel quel chez User, sauf choix contraire
+    avec setMarkdownEnabled(). text() renvoie toujours le texte d'origine.
     """
 
     class Sender(IntEnum):
@@ -73,12 +102,17 @@ class AChatBubble(QWidget):
         Assistant = 1
 
     textChanged = Signal(str)
+    linkActivated = Signal(str)
 
     def __init__(self, *args, parent=None):
         values, parent = match_overload(args, parent, (), (str,), (str, int))
         self._text = ""
         self._sender = self.Sender.Assistant
         self._maximumTextWidth = 520
+        self._markdownEnabled: bool | None = None  # None : selon l'interlocuteur
+        self._openExternalLinks = True
+        self._renderMs = 0.0
+        self._renderTimer = None
         self._textSizes: dict[int, QSize] = {}
         self._card = None
         self._label = None
@@ -94,6 +128,10 @@ class AChatBubble(QWidget):
         self._label.setTextFormat(Qt.TextFormat.PlainText)
         self._label.hide()
         self._edit = _BubbleText(self._card)
+        self._edit.anchorClicked.connect(self._onLinkClicked)
+        self._renderTimer = QTimer(self)
+        self._renderTimer.setSingleShot(True)
+        self._renderTimer.timeout.connect(self._render)
 
         if len(values) == 2:
             self._sender = self.Sender(values[1])
@@ -110,8 +148,7 @@ class AChatBubble(QWidget):
         if self._text == text:
             return
         self._text = text
-        self._edit.setPlainText(text)
-        self._contentChanged()
+        self._render()
         self.textChanged.emit(self._text)
 
     def appendText(self, text: str) -> None:
@@ -119,11 +156,66 @@ class AChatBubble(QWidget):
         if not text:
             return
         self._text += text
-        cursor = QTextCursor(self._edit.document())
-        cursor.movePosition(QTextCursor.MoveOperation.End)
-        cursor.insertText(text)
-        self._contentChanged()
+        if not self.isMarkdownEnabled():
+            cursor = QTextCursor(self._edit.document())
+            cursor.movePosition(QTextCursor.MoveOperation.End)
+            cursor.insertText(text)
+            self._contentChanged()
+        elif self._renderMs <= _FAST_RENDER_MS:
+            self._render()
+        elif not self._renderTimer.isActive():
+            self._renderTimer.start(int(3 * self._renderMs))
         self.textChanged.emit(self._text)
+
+    def _render(self) -> None:
+        """Affiche le texte complet, en gardant la sélection en cours."""
+        self._renderTimer.stop()
+        start = time.perf_counter()
+        document = self._edit.document()
+        selection = self._edit.textCursor()
+        anchor, position = selection.anchor(), selection.position()
+
+        if self.isMarkdownEnabled():
+            palette = self.palette()
+            render_markdown(
+                document,
+                self._text,
+                palette.color(QPalette.ColorRole.Text),
+                palette.color(QPalette.ColorRole.Highlight),
+            )
+        else:
+            document.setPlainText(self._text)
+
+        end = document.characterCount() - 1
+        cursor = self._edit.textCursor()
+        cursor.setPosition(min(anchor, end))
+        cursor.setPosition(min(position, end), QTextCursor.MoveMode.KeepAnchor)
+        self._edit.setTextCursor(cursor)
+        self._contentChanged()
+        self._renderMs = (time.perf_counter() - start) * 1000.0
+
+    def isMarkdownEnabled(self) -> bool:
+        if self._markdownEnabled is None:
+            return self._sender == self.Sender.Assistant
+        return self._markdownEnabled
+
+    def setMarkdownEnabled(self, enabled: bool) -> None:
+        self._markdownEnabled = enabled
+        self._render()
+
+    # --- Liens ---
+
+    def openExternalLinks(self) -> bool:
+        return self._openExternalLinks
+
+    def setOpenExternalLinks(self, enabled: bool) -> None:
+        """Si vrai, un clic ouvre les liens web et e-mail. linkActivated est toujours émis."""
+        self._openExternalLinks = enabled
+
+    def _onLinkClicked(self, url: QUrl) -> None:
+        self.linkActivated.emit(url.toString())
+        if self._openExternalLinks and url.scheme().lower() in _WEB_SCHEMES:
+            QDesktopServices.openUrl(url)
 
     # --- Présentation ---
 
@@ -136,6 +228,7 @@ class AChatBubble(QWidget):
             return
         self._sender = sender
         self._applySender()
+        self._render()
 
     def _get_author(self) -> str:
         return self._label.text()
@@ -155,6 +248,7 @@ class AChatBubble(QWidget):
 
     text = AProperty(str, _get_text, setText, notify=textChanged)
     messageSender = AProperty(int, _get_message_sender, setMessageSender)
+    markdownEnabled = AProperty(bool, isMarkdownEnabled, setMarkdownEnabled)
     author = AProperty(str, _get_author, setAuthor)
     maximumTextWidth = AProperty(int, _get_maximum_text_width, setMaximumTextWidth)
 
@@ -245,5 +339,7 @@ class AChatBubble(QWidget):
         match event.type():
             case QEvent.Type.PaletteChange:
                 self._applyColors()
+                if self.isMarkdownEnabled():
+                    self._render()  # les couleurs du thème sont inscrites dans le document
             case QEvent.Type.FontChange:
                 self._contentChanged()
