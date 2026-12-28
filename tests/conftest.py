@@ -4,6 +4,8 @@ import os
 import sys
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Simple avis de lenteur, émis ou non selon la machine (police par défaut absente sur macOS).
+os.environ.setdefault("QT_LOGGING_RULES", "qt.qpa.fonts.warning=false")
 
 import pytest
 import shiboken6

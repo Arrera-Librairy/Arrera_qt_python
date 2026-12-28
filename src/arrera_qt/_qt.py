@@ -1,10 +1,12 @@
 """Primitives internes partagées. Ne pas exporter."""
+
 from __future__ import annotations
 
 import math
 
 from PySide6.QtCore import Property, Qt
 from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QWidget
 
 
 class AProperty(Property):
@@ -50,8 +52,31 @@ def blend_colors(base: QColor, overlay: QColor, ratio: float) -> QColor:
     )
 
 
-KEYBOARD_FOCUS_REASONS = frozenset({
-    Qt.FocusReason.TabFocusReason,
-    Qt.FocusReason.BacktabFocusReason,
-    Qt.FocusReason.ShortcutFocusReason,
-})
+KEYBOARD_FOCUS_REASONS = frozenset(
+    {
+        Qt.FocusReason.TabFocusReason,
+        Qt.FocusReason.BacktabFocusReason,
+        Qt.FocusReason.ShortcutFocusReason,
+    }
+)
+
+
+def match_overload(args: tuple, parent: QWidget | None, *signatures: tuple) -> tuple:
+    """Constructeurs surchargés du C++ : renvoie (arguments sans le parent, parent).
+
+    Chaque signature liste les types attendus, sans le parent, accepté en dernière
+    position ou par mot-clé.
+    """
+    for types in signatures:
+        values, rest = args[: len(types)], args[len(types) :]
+        if len(values) != len(types) or len(rest) > 1 or (rest and parent is not None):
+            continue
+        if not all(isinstance(value, type_) for value, type_ in zip(values, types, strict=True)):
+            continue
+        owner = rest[0] if rest else parent
+        if owner is None or isinstance(owner, QWidget):
+            return values, owner
+    received = ", ".join(type(value).__name__ for value in args)
+    raise TypeError(
+        f"arguments de constructeur non pris en charge : ({received}), parent={parent!r}"
+    )

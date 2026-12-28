@@ -15,7 +15,7 @@
 
 - [x] Lot 0 : squelette, `_qt.py`, thèmes, CI
 - [x] Lot 1 : `arrera_theme.py`
-- [ ] Lot 2 : AScrollBar, AScrollArea, AFrame, ALabel, APushButton, ALineEdit
+- [x] Lot 2 : AScrollBar, AScrollArea, AFrame, ALabel, APushButton, ALineEdit
 - [ ] Lot 3 : `examples/demo_chat.py`, puis validation sur macOS
 - [ ] Lot 4 : ASwitch, ACheckBox, ARadioButton, AComboBox, ASearchBar, ASpinBox
 - [ ] Lot 5 : ANavButton, AApplicationBar, ASettingRow, ASegmentedButton
@@ -32,6 +32,9 @@ La version Python est celle du C++ porté. Un correctif propre au Python ajoute 
 - Enums en `enum.IntEnum`, transportées par des `Signal(object)`.
 - Toasts sans parent gardés en vie par une référence forte.
 - Thèmes lus dans le package, sans `.qrc`.
+- `ALineEdit.clearButtonEnabled` : PySide6 ne peut pas redéclarer une propriété de `QLineEdit`.
+  `property()` et `setProperty()` sont donc redirigés en Python ; en QSS,
+  `qproperty-clearButtonEnabled` agirait sur le bouton natif de Qt.
 
 ## Défauts connus du C++ (non corrigés ici)
 
@@ -40,6 +43,22 @@ La version Python est celle du C++ porté. Un correctif propre au Python ajoute 
 3. `APushButton.setBaseColor` n'a d'effet durable que pour Primary, Destructive et l'état coché.
 4. `ASearchBar` est déclarée comme étendant `QLineEdit` dans `test_ui.ui`, mais hérite de `QWidget`.
 5. Le QSS `opacity` des boutons de défilement d'`ATabBar` n'est pas pris en charge par Qt.
+
+6. `ALineEdit` ne suit pas un changement de thème à chaud : il fige toute sa palette et ne reçoit
+   plus de `PaletteChange`. Reproduit tel quel ; test marqué `xfail` strict.
+
+## Images de référence
+
+`tests/test_golden.py` compare chaque rendu à celui du C++, avec 0 pixel d'écart exigé.
+Les scènes de `tools/golden/main.cpp` et de `tests/golden_scenes.py` doivent rester équivalentes.
+Les images de `tests/golden/darwin` viennent de macOS (Qt 6.12.0) ; le test est ignoré en CI et sur
+les autres systèmes, faute de références. Pour les régénérer :
+
+```bash
+cmake -S tools/golden -B build/golden -DCMAKE_PREFIX_PATH=<chemin de Qt 6.12>
+cmake --build build/golden
+QT_QPA_PLATFORM=offscreen build/golden/golden tests/golden/theme_golden.json tests/fonts/JetBrainsMono-Regular.ttf tests/golden/darwin
+```
 
 ## Suivre une nouvelle version C++
 
