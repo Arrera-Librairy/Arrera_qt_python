@@ -17,7 +17,7 @@
 ## 1. Installation
 
 ```bash
-python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.4"
+python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.5"
 ```
 
 Il faut Python 3.14 ou 3.15 et, sur Mac, macOS 14 au minimum. Pour changer de version, remplacez le tag

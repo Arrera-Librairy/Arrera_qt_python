@@ -5,6 +5,7 @@ from __future__ import annotations
 from enum import IntEnum
 from functools import partial
 
+import shiboken6
 from PySide6.QtCore import (
     QEasingCurve,
     QEvent,
@@ -187,7 +188,8 @@ class AToast(QWidget):
 
     def _onActionClicked(self) -> None:
         self.actionTriggered.emit()
-        self.dismiss()
+        if shiboken6.isValid(self):  # l'action peut fermer la fenêtre, et le toast avec elle
+            self.dismiss()
 
     @staticmethod
     def showToast(

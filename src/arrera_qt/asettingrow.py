@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shiboken6
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QFont, QIcon, QPainter, QPalette, QPen
 from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QVBoxLayout, QWidget
@@ -190,7 +191,12 @@ class ASettingRow(QWidget):
                     and button.isCheckable()
                 ):
                     button.toggle()
+                    # Une fonction reliée à ces signaux peut supprimer la ligne.
+                    if not shiboken6.isValid(self):
+                        return
                 self.activated.emit()
+                if not shiboken6.isValid(self):
+                    return
         super().mouseReleaseEvent(event)
 
     def changeEvent(self, event):

@@ -4,7 +4,7 @@ Widgets PySide6 pour les applications **Arrera Softwares**, au style inspiré de
 Material 3 Expressive, avec thèmes clairs et sombres changeables à chaud.
 
 C'est la version Python de la bibliothèque C++ [Arrera Qt](https://github.com/Arrera-Librairy/Arrera_qt)
-1.1.4 : les mêmes widgets et la même API, avec trois widgets de chat en plus.
+1.1.5 : les mêmes widgets et la même API, avec trois widgets de chat en plus.
 
 **Documentation complète : [docs.md](docs.md)**
 
@@ -13,13 +13,13 @@ C'est la version Python de la bibliothèque C++ [Arrera Qt](https://github.com/A
 Il faut Python 3.14 ou 3.15 et, sur Mac, macOS 14 au minimum. PySide6 s'installe tout seul.
 
 ```bash
-python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.4"
+python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.5"
 ```
 
 Dans un `requirements.txt` :
 
 ```text
-arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.4
+arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.5
 ```
 
 ## Démarrage rapide

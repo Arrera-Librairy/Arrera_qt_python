@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
+import shiboken6
 from PySide6.QtCore import (
     QAbstractAnimation,
     QEasingCurve,
@@ -189,8 +190,13 @@ class ASegmentedButton(QWidget):
         if self.isEnabled() and event.button() == Qt.MouseButton.LeftButton:
             index = self._segmentAt(event.position().toPoint())
             if index >= 0 and index == self._pressedIndex:
+                # Une fonction reliée à ces signaux peut supprimer le widget.
                 self.setCurrentIndex(index)
+                if not shiboken6.isValid(self):
+                    return
                 self.segmentClicked.emit(index)
+                if not shiboken6.isValid(self):
+                    return
             self._pressedIndex = -1
             self.update()
         super().mouseReleaseEvent(event)

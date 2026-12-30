@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from enum import IntEnum
 
+import shiboken6
 from PySide6.QtCore import QEvent, QRectF, QSize, Qt, QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPixmap
 from PySide6.QtWidgets import QPushButton
@@ -240,24 +241,26 @@ class APushButton(QPushButton):
         if self.isEnabled():
             self._animateToCurrentState()
 
+    # Une fonction reliée au clic peut supprimer le bouton, par exemple en fermant sa fenêtre.
+
     def mousePressEvent(self, event):
         super().mousePressEvent(event)
-        if self.isEnabled():
+        if shiboken6.isValid(self) and self.isEnabled():
             self._animateToCurrentState()
 
     def mouseReleaseEvent(self, event):
         super().mouseReleaseEvent(event)
-        if self.isEnabled():
+        if shiboken6.isValid(self) and self.isEnabled():
             self._animateToCurrentState()
 
     def keyPressEvent(self, event):
         super().keyPressEvent(event)
-        if self.isEnabled() and event.key() in _ACTIVATION_KEYS:
+        if shiboken6.isValid(self) and self.isEnabled() and event.key() in _ACTIVATION_KEYS:
             self._animateToCurrentState()
 
     def keyReleaseEvent(self, event):
         super().keyReleaseEvent(event)
-        if self.isEnabled() and event.key() in _ACTIVATION_KEYS:
+        if shiboken6.isValid(self) and self.isEnabled() and event.key() in _ACTIVATION_KEYS:
             self._animateToCurrentState()
 
     def focusInEvent(self, event):

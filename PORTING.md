@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version C++ portée | `v1.1.4` |
+| Version C++ portée | `v1.1.5` |
 | Source | dépôt [Arrera_qt](https://github.com/Arrera-Librairy/Arrera_qt), attendu dans `../arrera_qt` par les tests |
 
 ## Correspondance
@@ -26,7 +26,7 @@
 ## Versions
 
 La version Python est celle du C++ porté. Un correctif propre au Python ajoute un suffixe :
-`1.1.4.post1`, `1.1.4.post2`, etc.
+`1.1.5.post1`, `1.1.5.post2`, etc.
 
 ## Écarts admis avec le C++
 
