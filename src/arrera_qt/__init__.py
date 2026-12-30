@@ -1,5 +1,6 @@
 """Arrera Qt pour Python : portage PySide6 de la bibliothèque C++ Arrera Qt."""
 
+from arrera_qt._ui import load_ui
 from arrera_qt.aapplicationbar import AApplicationBar
 from arrera_qt.achatbubble import AChatBubble
 from arrera_qt.achatinput import AChatInput
@@ -52,7 +53,8 @@ __all__ = [
     "AToast",
     "ArreraThemeTokens",
     "Arrera_Theme",
+    "load_ui",
 ]
 
 # Version C++ portée ; un correctif propre au Python ajoute « .postN ».
-__version__ = "1.1.5"
+__version__ = "1.1.5.post1"

@@ -19,6 +19,7 @@ CPP_PLUGIN = CPP_DIR / "designer" / "arrerawidgetcollection.cpp"
 # Créés par le code, et non placés dans une fenêtre.
 NOT_IN_DESIGNER = {
     "AChatBubble", "AScrollBar", "ATabBar", "AToast", "Arrera_Theme", "ArreraThemeTokens",
+    "load_ui",
 }  # fmt: skip
 
 pytestmark = pytest.mark.usefixtures("qapp")

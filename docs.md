@@ -10,14 +10,14 @@
 6. [Saisie](#6-saisie) : [`ASearchBar`](#asearchbar), [`ALineEdit`](#alineedit), [`AComboBox`](#acombobox), [`ASpinBox`](#aspinbox), [`ASwitch`](#aswitch), [`ACheckBox`](#acheckbox), [`ARadioButton`](#aradiobutton)
 7. [Affichage](#7-affichage) : [`ASlider`](#aslider), [`AProgressBar`](#aprogressbar), [`ALabel`](#alabel), [`ASettingRow`](#asettingrow), [`AToast`](#atoast)
 8. [Chat](#8-chat) : [exemple complet](#exemple-complet), [`AChatView`](#achatview), [`AChatBubble`](#achatbubble), [`AChatInput`](#achatinput)
-9. [Qt Designer](#9-qt-designer)
+9. [Qt Designer](#9-qt-designer) : [`load_ui`](#load_ui)
 
 ---
 
 ## 1. Installation
 
 ```bash
-python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.5"
+python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.5.post1"
 ```
 
 Il faut Python 3.14 ou 3.15 et, sur Mac, macOS 14 au minimum. Pour changer de version, remplacez le tag
@@ -638,11 +638,31 @@ Sans plugin, placez un widget Qt standard, puis **Promote to…** avec le nom de
 `APushButton`) et le fichier d'en-tête `arrera_qt/apushbutton.h`. Pour `AChatView` et `AChatInput`, partez d'un
 **Widget** (`QWidget`) : promouvoir une *Scroll Area* en `AChatView` provoque une erreur au premier message.
 
-Pour utiliser un `.ui` en Python, convertissez-le :
+### `load_ui`
+
+Charge un `.ui` directement, sans conversion :
+
+```python
+from arrera_qt import load_ui
+
+window, ui = load_ui("interface.ui")
+ui.pushButton.clicked.connect(window.close)
+window.show()
+```
+
+`load_ui(ui_file, parent=None)` renvoie la fenêtre et un objet qui donne accès aux widgets par leur nom.
+
+- **Application compilée :** `load_ui` fonctionne avec PyInstaller, contrairement à `loadUiType` de PySide6.
+  Ajoutez vos `.ui` à l'application, par exemple avec `--add-data "ui:ui"`. Les thèmes d'Arrera Qt sont
+  embarqués automatiquement.
+- **Chemin :** un chemin relatif part du dossier courant. Dans une application, partez plutôt du fichier Python :
+  `Path(__file__).parent / "interface.ui"`.
+- **Images :** si le `.ui` utilise `images.qrc`, le module `images_rc` doit exister
+  (`pyside6-rcc images.qrc -o images_rc.py`). Importez-le aussi dans votre code, pour que PyInstaller l'embarque.
+- **Espaceurs :** ils sont affichés, mais pas accessibles par leur nom.
+
+Vous pouvez aussi convertir le fichier en Python, à refaire après chaque modification :
 
 ```bash
 pyside6-uic interface.ui -o ui_interface.py
 ```
-
-ou chargez-le directement, comme dans [`examples/test_ui/main.py`](examples/test_ui/main.py), avec
-`loadUiType` de `PySide6.QtUiTools`.

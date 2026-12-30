@@ -13,13 +13,13 @@ C'est la version Python de la bibliothèque C++ [Arrera Qt](https://github.com/A
 Il faut Python 3.14 ou 3.15 et, sur Mac, macOS 14 au minimum. PySide6 s'installe tout seul.
 
 ```bash
-python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.5"
+python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.5.post1"
 ```
 
 Dans un `requirements.txt` :
 
 ```text
-arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.5
+arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.5.post1
 ```
 
 ## Démarrage rapide
@@ -89,6 +89,15 @@ Le module contient un plugin pour Qt Designer. Pour glisser-déposer les widgets
 
 ```bash
 arrera-qt-designer interface.ui
+```
+
+Pour ouvrir ensuite le fichier dans votre application, même compilée avec PyInstaller :
+
+```python
+from arrera_qt import load_ui
+
+window, ui = load_ui("interface.ui")
+window.show()
 ```
 
 Voir [docs.md](docs.md#9-qt-designer).

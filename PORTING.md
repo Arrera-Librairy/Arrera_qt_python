@@ -45,7 +45,11 @@ La version Python est celle du C++ porté. Un correctif propre au Python ajoute 
 4. `ASearchBar` est déclarée comme étendant `QLineEdit` dans `test_ui.ui`, mais hérite de `QWidget`.
 5. Le QSS `opacity` des boutons de défilement d'`ATabBar` n'est pas pris en charge par Qt.
 
-## Widgets propres au Python
+## Ajouts propres au Python
+
+`load_ui` charge un `.ui` avec `QUiLoader`, car `loadUiType` ne fonctionne pas dans une application
+PyInstaller. Les deux donnent la même fenêtre, sauf pour une `AApplicationBar` qui a une disposition dans
+le `.ui` (défaut 1) : uic l'ignore, `load_ui` la place dans celle de la barre, dont la hauteur peut changer.
 
 `AChatBubble`, `AChatView` et `AChatInput` n'existent pas en C++ : ils ont été écrits ici, sans images
 de référence. S'ils sont portés un jour en C++, le comportement à suivre est celui de

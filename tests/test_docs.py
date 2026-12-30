@@ -24,6 +24,10 @@ def test_example_runs(qapp, code, tmp_path, monkeypatch):
     # Les icônes citées dans les exemples doivent exister : Qt signale sinon un fichier absent.
     for icon in re.findall(r'"(\w+\.svg)"', code):
         (tmp_path / icon).write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+    (tmp_path / "interface.ui").write_text(
+        '<ui version="4.0"><class>F</class><widget class="QWidget" name="F">'
+        '<widget class="QPushButton" name="pushButton"/></widget></ui>'
+    )
     monkeypatch.chdir(tmp_path)
     parent = QWidget()
     parent.resize(500, 400)
