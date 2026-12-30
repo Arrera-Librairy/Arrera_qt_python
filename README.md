@@ -4,7 +4,7 @@ Widgets PySide6 pour les applications **Arrera Softwares**, au style inspiré de
 Material 3 Expressive, avec thèmes clairs et sombres changeables à chaud.
 
 C'est la version Python de la bibliothèque C++ [Arrera Qt](https://github.com/Arrera-Librairy/Arrera_qt)
-1.1.3 : les mêmes widgets et la même API, avec trois widgets de chat en plus.
+1.1.4 : les mêmes widgets et la même API, avec trois widgets de chat en plus.
 
 **Documentation complète : [docs.md](docs.md)**
 
@@ -13,13 +13,13 @@ C'est la version Python de la bibliothèque C++ [Arrera Qt](https://github.com/A
 Il faut Python 3.14 ou 3.15 et, sur Mac, macOS 14 au minimum. PySide6 s'installe tout seul.
 
 ```bash
-python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.3"
+python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.4"
 ```
 
 Dans un `requirements.txt` :
 
 ```text
-arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.3
+arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.4
 ```
 
 ## Démarrage rapide
@@ -82,6 +82,16 @@ if __name__ == "__main__":
 | **Chat** (Python seulement) | [`AChatView`](docs.md#achatview) | Conversation défilante |
 | | [`AChatBubble`](docs.md#achatbubble) | Message, avec Markdown |
 | | [`AChatInput`](docs.md#achatinput) | Saisie avec envoi et arrêt |
+
+## Qt Designer
+
+Le module contient un plugin pour Qt Designer. Pour glisser-déposer les widgets Arrera Qt :
+
+```bash
+arrera-qt-designer interface.ui
+```
+
+Voir [docs.md](docs.md#9-qt-designer).
 
 ## Exemples
 

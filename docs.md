@@ -17,7 +17,7 @@
 ## 1. Installation
 
 ```bash
-python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.3"
+python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.4"
 ```
 
 Il faut Python 3.14 ou 3.15 et, sur Mac, macOS 14 au minimum. Pour changer de version, remplacez le tag
@@ -618,11 +618,25 @@ Avec `setBusy(True)`, le bouton devient « Arrêter » et l'envoi est bloqué, m
 
 ## 9. Qt Designer
 
-Le plugin Designer reste dans le [dépôt C++](https://github.com/Arrera-Librairy/Arrera_qt#qt-designer) et sert
-aux deux langages. Il ne contient pas les widgets de chat.
+Qt Designer est installé avec PySide6. Cette commande l'ouvre avec les widgets Arrera Qt, à glisser-déposer
+depuis le groupe **Arrera Qt** :
+
+```bash
+arrera-qt-designer interface.ui
+```
+
+- Lancez-la dans l'environnement Python où `arrera-qt` est installé ; le nom du fichier est facultatif.
+- `AChatView` montre de faux messages dans Designer. Ils ne sont pas enregistrés dans le `.ui`.
+- Les choix d'un `ASegmentedButton` s'ajoutent dans le code, avec `addSegment()`.
+- Les styles (`cardStyle`, `variant`…) sont des nombres : ce sont les valeurs des énumérations, à partir de 0.
+  Par exemple, `cardStyle` vaut 0 pour `Filled`, 1 pour `Elevated` et 2 pour `Outlined`.
+
+Pour un `.ui` destiné au C++, ou pour utiliser le Designer de votre installation de Qt, compilez plutôt le
+plugin du [dépôt C++](https://github.com/Arrera-Librairy/Arrera_qt#qt-designer).
 
 Sans plugin, placez un widget Qt standard, puis **Promote to…** avec le nom de la classe Arrera (par exemple
-`APushButton`) et le fichier d'en-tête `arrera_qt/apushbutton.h`.
+`APushButton`) et le fichier d'en-tête `arrera_qt/apushbutton.h`. Pour `AChatView` et `AChatInput`, partez d'un
+**Widget** (`QWidget`) : promouvoir une *Scroll Area* en `AChatView` provoque une erreur au premier message.
 
 Pour utiliser un `.ui` en Python, convertissez-le :
 

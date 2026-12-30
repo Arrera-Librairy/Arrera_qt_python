@@ -55,4 +55,4 @@ __all__ = [
 ]
 
 # Version C++ portée ; un correctif propre au Python ajoute « .postN ».
-__version__ = "1.1.3"
+__version__ = "1.1.4"
