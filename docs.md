@@ -17,7 +17,7 @@
 ## 1. Installation
 
 ```bash
-python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.6"
+python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.6.post1"
 ```
 
 Il faut Python 3.14 ou 3.15 et, sur Mac, macOS 14 au minimum. Pour changer de version, remplacez le tag
@@ -686,6 +686,8 @@ window.show()
   `Path(__file__).parent / "interface.ui"`.
 - **Images :** si le `.ui` utilise `images.qrc`, le module `images_rc` doit exister
   (`pyside6-rcc images.qrc -o images_rc.py`). Importez-le aussi dans votre code, pour que PyInstaller l'embarque.
+- **Styles :** ceux choisis dans Qt Designer (`variant`, `cardStyle`, `tabStyle`…) sont appliqués, que le `.ui`
+  vienne du Designer C++ ou de `arrera-qt-designer`.
 - **Espaceurs :** ils sont affichés, mais pas accessibles par leur nom.
 
 Vous pouvez aussi convertir le fichier en Python, à refaire après chaque modification :

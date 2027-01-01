@@ -13,13 +13,13 @@ C'est la version Python de la bibliothèque C++ [Arrera Qt](https://github.com/A
 Il faut Python 3.14 ou 3.15 et, sur Mac, macOS 14 au minimum. PySide6 s'installe tout seul.
 
 ```bash
-python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.6"
+python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.6.post1"
 ```
 
 Dans un `requirements.txt` :
 
 ```text
-arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.6
+arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.6.post1
 ```
 
 ## Démarrage rapide

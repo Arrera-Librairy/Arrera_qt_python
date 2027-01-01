@@ -96,6 +96,57 @@ def test_every_arrera_widget(tmp_path, entry):
     shiboken6.delete(window)
 
 
+ENUMS = [
+    (widget, name, enum, member)
+    for widget, name, enum in (
+        ("AFrame", "cardStyle", "CardStyle"),
+        ("ALabel", "typography", "Typography"),
+        ("ANavButton", "layoutStyle", "LayoutStyle"),
+        ("APushButton", "variant", "Variant"),
+        ("ATabWidget", "tabStyle", "TabStyle"),
+        ("AToast", "toastType", "Type"),
+    )
+    for member in getattr(getattr(arrera_qt, widget), enum)
+]
+
+
+def enum_ui(folder, widget, name, value):
+    base = getattr(arrera_qt, widget).staticMetaObject.superClass().className()
+    return write_ui(
+        folder,
+        f'<widget class="{widget}" name="w"><property name="{name}"><enum>{value}</enum>'
+        "</property></widget>",
+        extra=custom(widget, base, f"arrera_qt/{widget.lower()}.h"),
+    )
+
+
+@pytest.mark.parametrize("short", [False, True], ids=["complet", "court"])
+@pytest.mark.parametrize(("widget", "name", "enum", "member"), ENUMS)
+def test_enum_written_by_cpp_designer(tmp_path, widget, name, enum, member, short):
+    value = f"{widget}::{member.name}" if short else f"{widget}::{enum}::{member.name}"
+    window, ui = load_ui(enum_ui(tmp_path, widget, name, value))
+    # Un message de Qt ferait échouer le test (no_silent_errors).
+    assert ui.w.property(name) == member
+    shiboken6.delete(window)
+
+
+@pytest.mark.parametrize("value", ["APushButton::Variant::Absent", "APushButton::Absent", "Absent"])
+def test_unknown_enum_keeps_the_default(tmp_path, no_silent_errors, value):
+    window, ui = load_ui(enum_ui(tmp_path, "APushButton", "variant", value))
+    assert ui.w.variant() == APushButton.Variant.Primary
+    assert "could not be read" in no_silent_errors.pop()
+    shiboken6.delete(window)
+
+
+def test_enum_same_image_as_uic(tmp_path):
+    path = enum_ui(tmp_path, "APushButton", "variant", "APushButton::Variant::Outlined")
+    window, _ui = load_ui(path)
+    expected, _expected_ui = with_uic(path)
+    assert image(window) == image(expected)
+    shiboken6.delete(window)
+    shiboken6.delete(expected)
+
+
 def test_widgets_stay_usable(tmp_path):
     path = write_ui(
         tmp_path,

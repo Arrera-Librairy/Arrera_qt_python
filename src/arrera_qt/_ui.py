@@ -5,12 +5,13 @@
 """
 
 import os
+from enum import IntEnum
 from importlib import import_module
 from pathlib import Path
 from types import SimpleNamespace
 from xml.etree import ElementTree
 
-from PySide6.QtCore import QDir, QObject
+from PySide6.QtCore import QBuffer, QByteArray, QDir, QObject
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtWidgets import QWidget
 
@@ -28,6 +29,30 @@ def _custom_class(entry: ElementTree.Element) -> type[QWidget]:
     return getattr(import_module(module), name)
 
 
+def _enum_value(text: str) -> int | None:
+    """Valeur de « APushButton::Variant::Outlined » ou « APushButton::Outlined », si elle existe."""
+    if "::" not in text:
+        return None
+    class_name, *enum_name, member = text.split("::")
+    arrera_qt = import_module("arrera_qt")
+    if class_name not in arrera_qt.__all__:
+        return None
+    for name, enum in vars(getattr(arrera_qt, class_name)).items():
+        if isinstance(enum, type) and issubclass(enum, IntEnum) and enum_name in ([], [name]):
+            if member in enum.__members__:
+                return enum[member].value
+    return None
+
+
+def _replace_enums(root: ElementTree.Element) -> None:
+    """Le Designer C++ écrit le nom d'un style, mais nos propriétés Python attendent son numéro."""
+    for element in root.iter("enum"):
+        value = _enum_value(element.text or "")
+        if value is not None:
+            element.tag = "number"
+            element.text = str(value)
+
+
 def load_ui(ui_file: str | os.PathLike[str], parent: QWidget | None = None):
     """Crée la fenêtre décrite par un .ui. Renvoie (fenêtre, accès aux widgets par leur nom)."""
     path = Path(ui_file).resolve()
@@ -41,7 +66,11 @@ def load_ui(ui_file: str | os.PathLike[str], parent: QWidget | None = None):
     loader.setWorkingDirectory(QDir(str(path.parent)))
     for entry in root.iterfind("customwidgets/customwidget"):
         loader.registerCustomWidget(_custom_class(entry))
-    window = loader.load(str(path), parent)
+    _replace_enums(root)
+    content = QBuffer()
+    content.setData(QByteArray(ElementTree.tostring(root, encoding="utf-8")))
+    content.open(QBuffer.OpenModeFlag.ReadOnly)
+    window = loader.load(content, parent)
     if window is None:
         raise RuntimeError(f"Impossible de charger {path} : {loader.errorString()}")
 
