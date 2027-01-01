@@ -3,7 +3,9 @@
 from collections.abc import Callable, Iterator
 
 from PySide6.QtCore import (
+    QDate,
     QEvent,
+    QLocale,
     QPoint,
     QPointF,
     QPropertyAnimation,
@@ -19,6 +21,7 @@ from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel, QLineEdit, 
 
 from arrera_qt import (
     AApplicationBar,
+    ACalendar,
     ACheckBox,
     AComboBox,
     AFrame,
@@ -536,6 +539,44 @@ def segmented_buttons() -> Iterator[Scene]:
         yield f"segmented_icons{'' if enabled else '_disabled'}", w, None, None
 
 
+def calendars() -> Iterator[Scene]:
+    # Dates passées : le rond du jour actuel dépendrait de la date du test.
+    def make(date=None):
+        w = ACalendar()
+        w.setLocale(QLocale(QLocale.Language.French, QLocale.Country.France))
+        w.setSelectedDate(date or QDate(2025, 12, 30))
+        w.setMarkedDates(
+            [QDate(2025, 12, 3), QDate(2025, 12, 9), QDate(2025, 12, 30), QDate(2026, 1, 1)]
+        )
+        return w
+
+    def mouse(w, pos, *kinds):
+        for kind in kinds:
+            send_mouse(w, kind, pos)
+
+    move, down = QEvent.Type.MouseMove, QEvent.Type.MouseButtonPress
+    next_button, middle = QPointF(277.0, 32.0), QPointF(160.0, 200.0)
+    yield "calendar", make(), None, None
+    yield "calendar_large", make(), QSize(560, 620), None
+    yield "calendar_small", make(), QSize(248, 284), None
+    yield "calendar_four_weeks", make(QDate(2021, 2, 1)), None, None
+    yield "calendar_six_weeks", make(QDate(2025, 3, 31)), None, None
+    w = make()
+    w.setSelectedDate(QDate())
+    yield "calendar_no_selection", w, None, None
+    w = make()
+    yield "calendar_hover", w, None, lambda w=w: mouse(w, middle, move)
+    w = make()
+    yield "calendar_pressed", w, None, lambda w=w: mouse(w, middle, move, down)
+    w = make()
+    yield "calendar_button_hover", w, None, lambda w=w: mouse(w, next_button, move)
+    w = make()
+    yield "calendar_focus", w, None, lambda w=w: w.setFocus(Qt.FocusReason.TabFocusReason)
+    w = make()
+    w.setEnabled(False)
+    yield "calendar_disabled", w, None, None
+
+
 def sliders() -> Iterator[Scene]:
     for orientation in (Qt.Orientation.Horizontal, Qt.Orientation.Vertical):
 
@@ -740,6 +781,7 @@ def all_scenes() -> Iterator[Scene]:
         application_bars,
         setting_rows,
         segmented_buttons,
+        calendars,
         sliders,
         progress_bars,
         toasts,

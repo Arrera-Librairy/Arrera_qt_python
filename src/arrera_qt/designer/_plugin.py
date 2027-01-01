@@ -70,6 +70,7 @@ ENTRIES = (
     Entry("AProgressBar", "Barre de progression"),
     Entry("ALabel", "Texte avec variantes typographiques", {"text": "Texte"}),
     Entry("ASettingRow", "Ligne de réglage", {"title": "Paramètre"}),
+    Entry("ACalendar", "Calendrier d'un mois, avec un point sous les jours signalés"),
     Entry("AChatView", "Conversation (Python seulement)"),
     Entry(
         "AChatInput", "Saisie de message (Python seulement)", {"placeholderText": "Votre message"}

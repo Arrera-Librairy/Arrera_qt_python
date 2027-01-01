@@ -104,6 +104,10 @@ def test_difference_detects_changes():
         ),
         ("tabs_underline_overflow", ["end"]),
         ("segmented", ["hover", "pressed", "focus", "disabled", "changed", "animated"]),
+        (
+            "calendar",
+            ["no_selection", "hover", "pressed", "button_hover", "focus", "disabled"],
+        ),
     ],
 )
 def test_references_show_distinct_states(scene, states, scheme):

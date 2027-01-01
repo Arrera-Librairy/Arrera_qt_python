@@ -2,6 +2,7 @@
 
 from arrera_qt._ui import load_ui
 from arrera_qt.aapplicationbar import AApplicationBar
+from arrera_qt.acalendar import ACalendar
 from arrera_qt.achatbubble import AChatBubble
 from arrera_qt.achatinput import AChatInput
 from arrera_qt.achatview import AChatView
@@ -28,6 +29,7 @@ from arrera_qt.atoast import AToast
 
 __all__ = [
     "AApplicationBar",
+    "ACalendar",
     "AChatBubble",
     "AChatInput",
     "AChatView",
@@ -57,4 +59,4 @@ __all__ = [
 ]
 
 # Version C++ portée ; un correctif propre au Python ajoute « .postN ».
-__version__ = "1.1.5.post1"
+__version__ = "1.1.6"

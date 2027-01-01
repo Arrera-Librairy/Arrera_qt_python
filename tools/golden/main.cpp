@@ -17,6 +17,7 @@
 #include <functional>
 
 #include "arrera_qt/aapplicationbar.h"
+#include "arrera_qt/acalendar.h"
 #include "arrera_qt/acheckbox.h"
 #include "arrera_qt/acombobox.h"
 #include "arrera_qt/aframe.h"
@@ -561,6 +562,47 @@ void segmentedButtons()
     }
 }
 
+void calendars()
+{
+    // Dates passées : le rond du jour actuel dépendrait de la date du test.
+    auto make = [](const QDate &date = QDate(2025, 12, 30)) {
+        auto *w = new ACalendar;
+        w->setLocale(QLocale(QLocale::French, QLocale::France));
+        w->setSelectedDate(date);
+        w->setMarkedDates({QDate(2025, 12, 3), QDate(2025, 12, 9), QDate(2025, 12, 30), QDate(2026, 1, 1)});
+        return w;
+    };
+    auto send = [](QWidget *w, QEvent::Type type, const QPointF &pos) {
+        const Qt::MouseButton button = type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+        QMouseEvent event(type, pos, w->mapToGlobal(pos), button, button, Qt::NoModifier);
+        QApplication::sendEvent(w, &event);
+    };
+    const QPointF next(277.0, 32.0);
+    const QPointF middle(160.0, 200.0);
+    render("calendar", make());
+    render("calendar_large", make(), QSize(560, 620));
+    render("calendar_small", make(), QSize(248, 284));
+    render("calendar_four_weeks", make(QDate(2021, 2, 1)));
+    render("calendar_six_weeks", make(QDate(2025, 3, 31)));
+    auto *w = make();
+    w->setSelectedDate(QDate());
+    render("calendar_no_selection", w);
+    w = make();
+    render("calendar_hover", w, {}, [=] { send(w, QEvent::MouseMove, middle); });
+    w = make();
+    render("calendar_pressed", w, {}, [=] {
+        send(w, QEvent::MouseMove, middle);
+        send(w, QEvent::MouseButtonPress, middle);
+    });
+    w = make();
+    render("calendar_button_hover", w, {}, [=] { send(w, QEvent::MouseMove, next); });
+    w = make();
+    render("calendar_focus", w, {}, [w] { w->setFocus(Qt::TabFocusReason); });
+    w = make();
+    w->setEnabled(false);
+    render("calendar_disabled", w);
+}
+
 void sliders()
 {
     for (const Qt::Orientation orientation : {Qt::Horizontal, Qt::Vertical}) {
@@ -784,6 +826,7 @@ int main(int argc, char *argv[])
         applicationBars();
         settingRows();
         segmentedButtons();
+        calendars();
         sliders();
         progressBars();
         toasts();

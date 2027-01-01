@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QApplication, QFrame, QLineEdit, QWidget
 import arrera_qt
 from arrera_qt import (
     AApplicationBar,
+    ACalendar,
     ACheckBox,
     AComboBox,
     AFrame,
@@ -57,6 +58,7 @@ WIDGETS = [
     AApplicationBar,
     ASettingRow,
     ASegmentedButton,
+    ACalendar,
     ASlider,
     AProgressBar,
     ATabBar,
@@ -110,6 +112,9 @@ API = {
     "titleChanged subtitleChanged",
     ASegmentedButton: "addSegment clear count currentIndex currentData segmentText segmentData "
     "setCurrentData setCurrentIndex sizeHint minimumSizeHint currentIndexChanged segmentClicked",
+    ACalendar: "selectedDate setSelectedDate displayedMonth setDisplayedMonth markedDates "
+    "setMarkedDates showPreviousMonth showNextMonth sizeHint minimumSizeHint "
+    "selectedDateChanged dateSelected monthChanged",
     ASlider: "sizeHint minimumSizeHint",
     AProgressBar: "sizeHint minimumSizeHint",
     ATabBar: "tabStyle setTabStyle preferredTotalWidth sizeHint layoutChanged",

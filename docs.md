@@ -8,7 +8,7 @@
 4. [Conteneurs](#4-conteneurs) : [`AFrame`](#aframe), [`AApplicationBar`](#aapplicationbar), [`AScrollArea` et `AScrollBar`](#ascrollarea-et-ascrollbar), [`ATabWidget`](#atabwidget)
 5. [Boutons et navigation](#5-boutons-et-navigation) : [`APushButton`](#apushbutton), [`ANavButton`](#anavbutton), [`ASegmentedButton`](#asegmentedbutton)
 6. [Saisie](#6-saisie) : [`ASearchBar`](#asearchbar), [`ALineEdit`](#alineedit), [`AComboBox`](#acombobox), [`ASpinBox`](#aspinbox), [`ASwitch`](#aswitch), [`ACheckBox`](#acheckbox), [`ARadioButton`](#aradiobutton)
-7. [Affichage](#7-affichage) : [`ASlider`](#aslider), [`AProgressBar`](#aprogressbar), [`ALabel`](#alabel), [`ASettingRow`](#asettingrow), [`AToast`](#atoast)
+7. [Affichage](#7-affichage) : [`ASlider`](#aslider), [`AProgressBar`](#aprogressbar), [`ALabel`](#alabel), [`ASettingRow`](#asettingrow), [`ACalendar`](#acalendar), [`AToast`](#atoast)
 8. [Chat](#8-chat) : [exemple complet](#exemple-complet), [`AChatView`](#achatview), [`AChatBubble`](#achatbubble), [`AChatInput`](#achatinput)
 9. [Qt Designer](#9-qt-designer) : [`load_ui`](#load_ui)
 
@@ -17,7 +17,7 @@
 ## 1. Installation
 
 ```bash
-python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.5.post1"
+python -m pip install "arrera-qt @ git+https://github.com/Arrera-Librairy/Arrera_qt_python.git@v1.1.6"
 ```
 
 Il faut Python 3.14 ou 3.15 et, sur Mac, macOS 14 au minimum. Pour changer de version, remplacez le tag
@@ -467,6 +467,33 @@ from arrera_qt import ASettingRow, ASwitch
 row = ASettingRow("Mode sombre", "Suit l'apparence du système", parent)
 row.setActivatable(True)
 row.setWidget(ASwitch(row))
+```
+
+### `ACalendar`
+
+**Hérite de :** `QWidget`
+
+Calendrier d'un mois. Le jour choisi est dans un rond plein, aujourd'hui dans un rond pâle, et un point
+signale les jours voulus. La semaine commence le lundi ; les noms suivent la langue du système, ou celle
+donnée par `setLocale()`.
+
+- **Propriété :** `selectedDate` (aujourd'hui au départ ; `QDate()` retire le choix)
+- **Méthodes :** `markedDates()`, `setMarkedDates(dates)`, `displayedMonth()` (le premier jour du mois),
+  `setDisplayedMonth(date)`, `showPreviousMonth()`, `showNextMonth()`
+- **Signaux :** `dateSelected(QDate)` quand l'utilisateur choisit un jour, `selectedDateChanged(QDate)` à
+  chaque changement, même par le code, `monthChanged(int annee, int mois)`
+
+Les dates peuvent être données en `QDate` ou en `datetime.date`. Au clavier : flèches pour changer de jour,
+Page précédente et Page suivante pour changer de mois, Début et Fin pour aller au bord du mois.
+
+```python
+from PySide6.QtCore import QDate
+
+from arrera_qt import ACalendar
+
+calendar = ACalendar(parent)
+calendar.setMarkedDates([QDate(2026, 12, 3), QDate(2026, 12, 9)])
+calendar.dateSelected.connect(lambda date: print(date.toString("yyyy-MM-dd")))
 ```
 
 ### `AToast`
